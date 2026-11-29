@@ -22,7 +22,9 @@ from tap_plugin.compliance_core.collectors.search_snapshot import collector as c
 from tap.pytest_harness import isolated_registry
 from tap_cares.models import CollectionJobStatus, Collector
 from tap_cares.registry import collector_registry, reconcile_collector_nodes, register_collector
+from tap_cares.run_configuration import check_declaration
 from tap_cares.services import run_collection
+from tap_cares.tests.fakes import seed_test_configurations
 from tap_grid.models import Edge, Entity
 from tap_grid.registry import get_model_class
 from tap_grid.services import create_edge, create_node
@@ -88,6 +90,7 @@ def _subclass(search_ids: tuple[str, ...], *, source: str = "tests", max_rows: i
 def _register(cls: type[SearchSnapshotCollector], key: str = "snap") -> Collector:
     register_collector(key=key, cls=cls, scope="tap_plugin.compliance_core.tests", name="snapshot fixture", description="fixture")
     reconcile_collector_nodes()
+    seed_test_configurations()  # the run configuration a consumer's seed ships for a not-configurable collector
     return Collector.objects.get(collector_registry=f"tap_plugin.compliance_core.tests:{key}")
 
 
@@ -183,6 +186,13 @@ class TestSubclassContract:
         assert SearchSnapshotCollector.SOURCE == "" and SearchSnapshotCollector.SEARCH_ENTITY_IDS == ()
         assert "register_collector" not in Path(collector_module.__file__).read_text()
         assert "register_collector" not in Path(compliance_apps.__file__).read_text()
+
+    @pytest.mark.spec("req-compliance-core-search-snapshot-collector-13")
+    def test_a_subclass_is_not_configurable_and_runs_one_at_a_time(self) -> None:
+        declaration = check_declaration(_subclass((str(uuid.uuid4()),)))
+        assert not declaration.configurable
+        assert SearchSnapshotCollector.OVERLAP_WITHIN_CONFIGURATION is False
+        assert SearchSnapshotCollector.OVERLAP_ACROSS_CONFIGURATIONS is False
 
     @pytest.mark.spec("req-compliance-core-search-snapshot-collector-2")
     @pytest.mark.parametrize(

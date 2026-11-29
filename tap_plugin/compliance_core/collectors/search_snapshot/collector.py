@@ -1,7 +1,7 @@
 """The abstract Search snapshot collector (`req-compliance-core-search-snapshot-collector`).
 
-A plugin that wants a Search recorded on a schedule writes a subclass of a few lines, registers it, and seeds a
-`Schedule` for it. The subclass names the Searches by entity id, because a collector's configuration is two ids and
+A plugin that wants a Search recorded on a schedule writes a subclass of a few lines, registers it, and seeds its
+run configuration and a `Schedule` targeting that configuration (TAP 0.6.0: a schedule targets a run configuration). The subclass names the Searches by entity id, because a collector's configuration is two ids and
 nothing else, each registry key has one `Collector` node and the registry takes classes, never factories::
 
     class CoverageSnapshotCollector(SearchSnapshotCollector):
@@ -22,6 +22,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
+from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors import CollectorBase
 from tap_grid.grift.upgrade import build_header
 from tap_grid.models import Search
@@ -83,6 +84,14 @@ class SearchSnapshotCollector(CollectorBase):
     SEARCH_ENTITY_IDS: ClassVar[tuple[str, ...]] = ()
     #: The most rows kept per snapshot. A subclass may lower it; it never exceeds the model's limit.
     MAX_ROWS: ClassVar[int] = MAX_ROWS
+
+    #: The run-configuration declaration core requires of every collector class (req-tap-cares-runconfig-schema).
+    #: Nothing is configurable per run: the Searches are named by the class, so each subclass has exactly one
+    #: configuration, the one its plugin seeds. One run at a time: two overlapping runs would write two snapshots of
+    #: the same moment.
+    RUN_CONFIGURATION = NOT_CONFIGURABLE
+    OVERLAP_WITHIN_CONFIGURATION: ClassVar[bool] = False
+    OVERLAP_ACROSS_CONFIGURATIONS: ClassVar[bool] = False
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
