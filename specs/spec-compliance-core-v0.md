@@ -342,8 +342,8 @@ type. Four move directly with their generic endpoints; the fifth
 failed core's edge-naming conformance check (`req-tap-plugin-edge-naming`, rule `modal-prefix` —
 a `HAS_` prefix names a state, not the mechanical action). A finding *cites* the evidence that
 supports its verdict; an asset *carries* a finding observed against it. Endpoints, property
-schemas and default dimensions are unchanged. Migration `0003_retire_renamed_edge_types` deletes
-rows of the two retired types on an upgraded grid (their ids derive from the slug, so the next
+schemas and default dimensions are unchanged. Migration `0003_retire_renamed_edge_types` deleted
+rows of the two retired types on an upgraded grid (folded away by the TAP 0.6.0 reset to one `0001_baseline`) (their ids derive from the slug, so the next
 collection re-emits them under the new names; nodes are untouched). Consumers that read the old
 slugs (fedramp_20x_ksi panels and grift) retarget in their own repos.
 
@@ -1011,7 +1011,7 @@ Three new edges, one retargeted, one widened. Names are proposed and must pass `
 | req-compliance-core-exception-edges-2 | Containment Is Only The Grant | Implemented | `GRANTS_COMPLIANCE_EXCEPTION_INSTANCE` is the only edge in `CONTAINMENT_EDGES`; deleting an exception with `cascade="contained"` retires its instances, and deleting an instance leaves the exception, finding, vulnerability and anchors live. | `req-grid-service-delete-cascade`. |
 | req-compliance-core-exception-edges-3 | An Anchor May Be Any Node | Implemented | `SCOPED_TO_COMPLIANCE_EXCEPTION_TARGET` accepts any node as its target from an instance, and refuses a source whose own type forbids it (an exception, a vulnerability). | A source type that declares no outbound edges (a finding) is not refused: the same permission union. A producer keeps to instances as the source. |
 | req-compliance-core-exception-edges-4 | Covers Moves To The Instance | Implemented | `COVERS_COMPLIANCE_FINDING` accepts an instance as its source and refuses an exception; `CITES_COMPLIANCE_EVIDENCE` accepts an instance or a finding as its source. | |
-| req-compliance-core-exception-edges-5 | Old Covers Rows Retired | Implemented | A data migration, separate from the schema migration, retires live `COVERS_COMPLIANCE_FINDING` rows whose source is an exception and touches no other row. | Migration `0011_retire_exception_covers_rows`; precedent `0003`. Released only after the consumers were retargeted or shown to have no reader (see above). |
+| req-compliance-core-exception-edges-5 | Old Covers Rows Retired | Retired | A data migration, separate from the schema migration, retires live `COVERS_COMPLIANCE_FINDING` rows whose source is an exception and touches no other row. | Was migration `0011_retire_exception_covers_rows` (precedent `0003`). Retired with the TAP 0.6.0 migration reset (tap#1397): the chain is one `0001_baseline`, a pre-reset database is reloaded, and a fresh grid holds no old-shape row to retire. |
 | req-compliance-core-exception-edges-6 | Plain Identity | Implemented | Every new edge declares `{"discriminators": []}`, so a re-sent edge is the same edge. | Tested as the declaration; edges carry no natural key through the service layer today (ids are assigned), so re-sending through `create_edge` makes a second edge, and the same-edge guarantee is the importer's (Issue# 458 - tap). |
 | req-compliance-core-exception-edges-7 | Anchors Reach The Finding | Backlog | A check that each anchor actually reaches the covered finding along carries or path edges, as the reach runners follow them. | v0 relies on the checker's binding and on the vulnerability match; the topology of who carries a finding is set by the producers, so the path declarations need a design of their own. |
 
@@ -1225,7 +1225,7 @@ RID: `req-compliance-core-search-snapshot-collector`
 
 Status: `Implemented`
 
-An abstract collector class, `SearchSnapshotCollector`, in `tap_plugin/compliance_core/collectors/search_snapshot/collector.py`. A plugin that wants a Search recorded on a schedule writes a subclass of a few lines, registers it, and seeds a `Schedule` for it (`spec-tap-cares-scheduler.md`). The base class does the work: read each Search, run it, build the snapshot, submit one GRIFT batch.
+An abstract collector class, `SearchSnapshotCollector`, in `tap_plugin/compliance_core/collectors/search_snapshot/collector.py`. A plugin that wants a Search recorded on a schedule writes a subclass of a few lines, registers it, and seeds its run configuration and a `Schedule` targeting that configuration (`spec-tap-cares-scheduler.md`; from TAP 0.6.0 a schedule targets a run configuration, never a collector). The base class does the work: read each Search, run it, build the snapshot, submit one GRIFT batch.
 
 compliance_core registers no collector itself, and the base class is not registered. The class imports `tap_cares.collectors.CollectorBase`; `tap_cares` is core, so this is no dependency above core (`req-compliance-core-deps`). The carve-out from `req-compliance-core-nongoals` is recorded there.
 
@@ -1241,6 +1241,8 @@ A subclass declares two class attributes and nothing else is required:
 | `SEARCH_ENTITY_IDS` | A non-empty tuple of Search entity ids (UUID strings). |
 
 `MAX_ROWS` (default 1000, never above the model's limit) may be lowered by a subclass.
+
+The base declares `RUN_CONFIGURATION = NOT_CONFIGURABLE` and both overlap booleans `False` (`req-tap-cares-runconfig-schema`, `req-tap-cares-runconfig-concurrency`): the Searches are named by the class, so a subclass has nothing to configure per run and exactly one configuration, the one its plugin seeds; and two overlapping runs would write two snapshots of the same moment.
 
 `run()`:
 
@@ -1275,6 +1277,7 @@ A subclass belongs in the plugin that owns the report, because the Search ids it
 | req-compliance-core-search-snapshot-collector-10 | One Batch, Named | Implemented | One run submits one GRIFT batch with a collector-set name and description, holding the snapshot nodes and a `CAPTURES_SEARCH` edge from each to its Search by `to_entity_id`; nothing else is written. | |
 | req-compliance-core-search-snapshot-collector-11 | Zero Rows Is A Snapshot | Implemented | A Search that returns no rows still produces a snapshot with `row_count` 0, `rows` empty and `truncated` false. | A coverage of nothing is a data point. |
 | req-compliance-core-search-snapshot-collector-12 | No State Between Runs | Implemented | The collector reads no earlier snapshot and skips nothing because the figure is unchanged. | |
+| req-compliance-core-search-snapshot-collector-13 | Not Configurable, One Run At A Time | Implemented | The base declares `RUN_CONFIGURATION = NOT_CONFIGURABLE`, `OVERLAP_WITHIN_CONFIGURATION = False` and `OVERLAP_ACROSS_CONFIGURATIONS = False`, so every subclass satisfies core's run-configuration declaration and runs against the one configuration its plugin seeds. | TAP 0.6.0 reset. |
 
 #### Future
 
