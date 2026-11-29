@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.8.16...v0.9.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* needs TAP >= 0.6.0; a database holding the pre-reset chain must be reloaded. A subclass of SearchSnapshotCollector needs its plugin to seed its run configuration, and a Schedule for it must target that configuration.
+
+### Features
+
+* reset to one 0001_baseline at the TAP 0.6.0 floor ([8bd134b](https://github.com/unified-systems-com/compliance-core-tap/commit/8bd134b1a539606d65401d20462c61d9c67b21c9))
+
+
+### Bug Fixes
+
+* exclude generated migrations from Sonar duplication detection ([ee02e25](https://github.com/unified-systems-com/compliance-core-tap/commit/ee02e25a96118a9633c9804d8c851a412e029e78))
+
 ## [0.8.16](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.8.15...v0.8.16) (2026-11-25)
 
 
