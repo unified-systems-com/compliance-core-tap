@@ -1244,16 +1244,16 @@ A subclass declares two class attributes and nothing else is required:
 
 The base declares `RUN_CONFIGURATION = NOT_CONFIGURABLE` and both overlap booleans `False` (`req-tap-cares-runconfig-schema`, `req-tap-cares-runconfig-concurrency`): the Searches are named by the class, so a subclass has nothing to configure per run and exactly one configuration, the one its plugin seeds; and two overlapping runs would write two snapshots of the same moment.
 
-`run()`:
+`run(self, ctx)` reports only through the run context core hands it (`req-tap-cares-run-report`):
 
-1. `declare_no_surfaces()`: the run reads the grid, not a listing surface in a source system, so it claims no completeness, as `vdr_max` does.
+1. Declare one scope per Search, `search:<entity id>`, with `ctx.report.declare_scopes` (`req-tap-cares-run-conclusion`). Then `ctx.declare_no_surfaces()`: the run reads the grid, not a listing surface in a source system, so it claims no completeness, as `vdr_max` does.
 2. Resolve every id with the service-layer read `tap_grid.services.get_node`. If an id is not found, or the node is not a `search`, record an error naming the id and raise before any Search runs; nothing is submitted.
 3. Run each Search with `tap_grid.search.execute_search(search)`, so the Search's `input_schema` defaults apply. The collector runs as the shared `tap_cares.collector` program actor, whose bundle holds `grid.read` (`tap_auth.roles.json`), so the read is authorized. A Search that raises fails the run (the exception propagates, `req-tap-cares-collector-failure-mode`); nothing is submitted.
 4. Take the result's `rows`. A result with no `rows` key and empty `nodes` and `edges` is zero rows; a result with no `rows` and any node or edge is a graph-shaped Search that v0 cannot snapshot, and fails the run with an error naming it.
 5. Build one node per Search: `observed_at` is taken once at the start of the run and shared; `snapshot_key` is `<search id>@<observed_at>`; `rows` is the first `MAX_ROWS` rows; `row_count` is the exact count; `truncated` follows; `search_name` is the Search's name; `inputs_text` is the canonical JSON text of the `default` of each property in the Search's `input_schema` that declares one.
 6. A value in a row that is a list or an object is replaced by its canonical JSON text, a string longer than 4096 characters is cut to 4096, and one warning per run says how many values were converted or cut. A Search should flatten its own columns; the collector does not drop the row.
-7. Submit one GRIFT batch with `submit_grift`: the snapshot nodes, and for each an edge `CAPTURES_SEARCH__compliance_core` from the snapshot (by `from_ref`) to the Search (by `to_entity_id`). The batch `name` and `description` identify the collector and the Searches (`req-tap-cares-collector-grift-import`). The collector writes nothing else and never touches `CollectionJob`.
-8. Set `summary` (for example `Snapshot 1 search: 6 rows, none truncated.`) and record an info entry.
+7. Submit one GRIFT batch with `ctx.submit_grift`: the snapshot nodes, and for each an edge `CAPTURES_SEARCH__compliance_core` from the snapshot (by `from_ref`) to the Search (by `to_entity_id`). The batch `name` and `description` identify the collector and the Searches (`req-tap-cares-collector-grift-import`). The collector writes nothing else and never touches `CollectionJob`.
+8. End every declared scope `complete`, set the report's summary with `ctx.report.set_summary` (for example `Snapshot 1 search: 6 rows, none truncated.`) and record an info diagnostic. The run is all or nothing: a failure in steps 2 to 7 raises, so the run closes `failed` and no scope is reported complete.
 
 #### Development
 
