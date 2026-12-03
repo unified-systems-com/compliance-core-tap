@@ -1,6 +1,6 @@
 manifest_version = "0"
 plugin_version = "0.9.0" # x-release-please-version
-requires_tap = ">=0.6.0"  # 0001_baseline depends on tap_grid 0001_baseline (core v0.6.0 migration reset, tap#1397)
+requires_tap = ">=0.6.4"  # the run report (tap#1447); 0001_baseline still depends on tap_grid 0001_baseline (core v0.6.0 migration reset, tap#1397)
 slug = "compliance_core"
 name = "TAP Compliance Core"
 description = "Regime-agnostic compliance vocabulary — artifacts, per-regime context, evidence, findings, exceptions, and boundaries that every compliance regime (FedRAMP 20x, SOC2, CMMC, ISO 27001) shares. Substrate; consumers depend on it downward."

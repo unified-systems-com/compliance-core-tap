@@ -13,6 +13,10 @@ Search's input defaults apply, build one `compliance_search_snapshot` per Search
 the grid and calls no outside service, so it needs no credential and no call ceiling. It registers nothing, reads no
 earlier snapshot and keeps no state between runs: an unchanged figure is written again at a new time, because the flat
 stretch is the point of a series.
+
+It reports through the run context core hands it (`run(self, ctx)`, `req-tap-cares-run-report`): each Search is one
+declared scope (`search:<entity id>`), ended `complete` once the run's one batch has landed. A Search that cannot be
+snapshotted stops the run before anything is submitted, so the run fails as a whole.
 """
 
 from __future__ import annotations
@@ -20,14 +24,18 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import UTC, datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors import CollectorBase
+from tap_cares.run_report import Scope
 from tap_grid.grift.upgrade import build_header
 from tap_grid.models import Search
 from tap_grid.search import execute_search
 from tap_grid.services import get_node
+
+if TYPE_CHECKING:
+    from tap_cares.run_context import CollectionContext
 
 SNAPSHOT_TYPE = "compliance_core__compliance_search_snapshot"
 CAPTURES_EDGE = "CAPTURES_SEARCH__compliance_core"
@@ -110,25 +118,28 @@ class SearchSnapshotCollector(CollectorBase):
         if not isinstance(cls.MAX_ROWS, int) or isinstance(cls.MAX_ROWS, bool) or not 1 <= cls.MAX_ROWS <= MAX_ROWS:
             raise TypeError(f"{cls.__name__}.MAX_ROWS must be an integer from 1 to {MAX_ROWS}")
 
-    def run(self) -> None:
-        self.record_info(
+    def run(self, ctx: CollectionContext) -> None:
+        # Each Search is one unit of work this run declares (req-tap-cares-run-conclusion).
+        scopes = [Scope("search", search_id) for search_id in self.SEARCH_ENTITY_IDS]
+        ctx.report.declare_scopes(scopes)
+        ctx.report.info(
             _SITE_RUN_STARTED,
             "RUN_STARTED",
             f"Snapshotting {len(self.SEARCH_ENTITY_IDS)} Search(es) for {self.SOURCE}.",
         )
         # The run reads the grid, not a listing surface in a source system, so it claims no completeness.
-        self.declare_no_surfaces()
+        ctx.declare_no_surfaces()
         observed_at = datetime.now(UTC)  # taken once: every snapshot of this run shares it
 
-        searches = [self._resolve(search_id) for search_id in self.SEARCH_ENTITY_IDS]  # all, before any runs
+        searches = [self._resolve(ctx, search_id) for search_id in self.SEARCH_ENTITY_IDS]  # all, before any runs
         converted = 0
         nodes: list[dict[str, Any]] = []
         edges: list[dict[str, Any]] = []
         for index, (search_id, search) in enumerate(searches):
-            rows = self._rows(search_id, search)
+            rows = self._rows(ctx, search_id, search)
             kept: list[dict[str, Any]] = []
             for row in rows[: self.MAX_ROWS]:
-                clean, count = self._clean_row(search_id, row)
+                clean, count = self._clean_row(ctx, search_id, row)
                 converted += count
                 kept.append(clean)
             when = _utc_text(observed_at)
@@ -171,28 +182,31 @@ class SearchSnapshotCollector(CollectorBase):
                 }
             )
         if converted:
-            self.record_warn(
+            ctx.report.warn(
                 _SITE_CONVERTED,
                 "VALUES_CONVERTED",
                 f"{converted} value(s) were converted to text or cut to {MAX_STRING} characters so the rows stay scalar.",
                 message_data={"count": converted},
             )
-        self.submit_grift(self._document(nodes, edges))
+        ctx.submit_grift(self._document(nodes, edges))
+        for scope in scopes:
+            ctx.report.scope_done(scope, "complete")
         parts = [f"{len(n['node']['rows'])} of {n['node']['row_count']} rows" for n in nodes]
-        self.summary = f"Snapshot {len(nodes)} search(es): {'; '.join(parts)}."
-        self.record_info(
+        summary = f"Snapshot {len(nodes)} search(es): {'; '.join(parts)}."
+        ctx.report.set_summary(summary)
+        ctx.report.info(
             _SITE_SUBMITTED,
             "SNAPSHOT_SUBMITTED",
-            self.summary,
+            summary,
             message_data={"searches": len(nodes), "rows": sum(len(n["node"]["rows"]) for n in nodes)},
         )
 
-    def _resolve(self, search_id: str) -> tuple[str, Search]:
+    def _resolve(self, ctx: CollectionContext, search_id: str) -> tuple[str, Search]:
         """The Search node for an id, or an error naming the id: nothing runs and nothing is submitted."""
         try:
             node = get_node(search_id)
         except Exception as exc:  # the service layer's not-found, constraint and validation errors alike
-            self.record_error(
+            ctx.report.error(
                 _SITE_BAD_SEARCH,
                 "SEARCH_NOT_FOUND",
                 f"Search {search_id} was not found on the grid; nothing was snapshotted.",
@@ -200,7 +214,7 @@ class SearchSnapshotCollector(CollectorBase):
             )
             raise SearchSnapshotError(f"Search {search_id} was not found.") from exc
         if not isinstance(node, Search):
-            self.record_error(
+            ctx.report.error(
                 _SITE_BAD_SEARCH,
                 "NOT_A_SEARCH",
                 f"{search_id} is a {type(node).ENTITY_TYPE}, not a search; nothing was snapshotted.",
@@ -209,13 +223,13 @@ class SearchSnapshotCollector(CollectorBase):
             raise SearchSnapshotError(f"{search_id} is not a search.")
         return search_id, node
 
-    def _rows(self, search_id: str, search: Search) -> list[dict[str, Any]]:
+    def _rows(self, ctx: CollectionContext, search_id: str, search: Search) -> list[dict[str, Any]]:
         """Run the Search through the search service (its input defaults apply) and take its rows."""
         envelope = execute_search(search)  # a Search that raises fails the run: the exception propagates
         rows = envelope.get("rows")
         if rows is None:
             if envelope.get("nodes") or envelope.get("edges"):
-                self.record_error(
+                ctx.report.error(
                     _SITE_NOT_ROWS,
                     "NOT_ROW_SHAPED",
                     f"Search {search_id} returns a graph, not rows, which v0 cannot snapshot.",
@@ -224,7 +238,7 @@ class SearchSnapshotCollector(CollectorBase):
                 raise SearchSnapshotError(f"Search {search_id} returns a graph, not rows.")
             return []  # the bare empty envelope is an answer: zero rows
         if not isinstance(rows, list):
-            self.record_error(
+            ctx.report.error(
                 _SITE_NOT_ROWS,
                 "NOT_ROW_SHAPED",
                 f"Search {search_id} returned rows that are not a list.",
@@ -233,12 +247,12 @@ class SearchSnapshotCollector(CollectorBase):
             raise SearchSnapshotError(f"Search {search_id} returned rows that are not a list.")
         return rows
 
-    def _clean_row(self, search_id: str, row: Any) -> tuple[dict[str, Any], int]:
+    def _clean_row(self, ctx: CollectionContext, search_id: str, row: Any) -> tuple[dict[str, Any], int]:
         """One row made scalar-valued; the count of values converted or cut."""
         if not isinstance(row, dict) or len(row) > MAX_PROPERTIES or any(
             not isinstance(key, str) or len(key) > MAX_NAME for key in row
         ):
-            self.record_error(
+            ctx.report.error(
                 _SITE_ROW_SHAPE,
                 "ROW_SHAPE",
                 f"Search {search_id} returned a row that is not an object of at most {MAX_PROPERTIES} properties "

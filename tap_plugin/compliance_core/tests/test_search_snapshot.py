@@ -20,11 +20,11 @@ from tap_plugin.compliance_core.collectors.search_snapshot import SearchSnapshot
 from tap_plugin.compliance_core.collectors.search_snapshot import collector as collector_module
 
 from tap.pytest_harness import isolated_registry
-from tap_cares.models import CollectionJobStatus, Collector
+from tap_cares.models import Collector
 from tap_cares.registry import collector_registry, reconcile_collector_nodes, register_collector
 from tap_cares.run_configuration import check_declaration
 from tap_cares.services import run_collection
-from tap_cares.tests.fakes import seed_test_configurations
+from tap_cares.tests.fakes import diagnostics, report_summary, seed_test_configurations
 from tap_grid.models import Edge, Entity
 from tap_grid.registry import get_model_class
 from tap_grid.services import create_edge, create_node
@@ -94,14 +94,16 @@ def _register(cls: type[SearchSnapshotCollector], key: str = "snap") -> Collecto
     return Collector.objects.get(collector_registry=f"tap_plugin.compliance_core.tests:{key}")
 
 
-def _run_registered(collector: Collector, *, expect: str = CollectionJobStatus.SUCCESSFUL.value) -> Any:
+def _run_registered(collector: Collector, *, expect: str = "complete") -> Any:
     job = run_collection(collector)
     job.refresh_from_db()
-    assert job.status == expect, (job.status, job.summary, job.results)
+    assert job.status == expect, (job.status, job.conclusion, job.report)
+    if expect == "complete":
+        assert job.conclusion == "complete", job.report
     return job
 
 
-def _run(cls: type[SearchSnapshotCollector], *, expect: str = CollectionJobStatus.SUCCESSFUL.value) -> Any:
+def _run(cls: type[SearchSnapshotCollector], *, expect: str = "complete") -> Any:
     return _run_registered(_register(cls), expect=expect)
 
 
@@ -246,7 +248,7 @@ class TestRun:
         collector = _register(_subclass((str(search.pk),)))
         job = _run_registered(collector)
         first = _snapshots()
-        assert len(first) == 1 and "1 search" in job.summary
+        assert len(first) == 1 and "1 search" in report_summary(job)
         snap = first[0]
         assert snap.source == "tests" and snap.search_name == "coverage"
         assert snap.snapshot_key == f"{search.pk}@{snap.observed_at.strftime('%Y-%m-%dT%H:%M:%S.%fZ')}"
@@ -271,8 +273,8 @@ class TestRun:
     def test_an_unresolvable_id_fails_the_run_and_writes_nothing(self, isolate_collector_registry: Any, which: str) -> None:
         good = _search()
         bad = str(uuid.uuid4()) if which == "missing" else str(create_node(EXCEPTION, {"name": "not a search"}).entity_id)
-        job = _run(_subclass((str(good.pk), bad)), expect=CollectionJobStatus.FAILED.value)
-        assert bad in json.dumps(job.results)
+        job = _run(_subclass((str(good.pk), bad)), expect="failed")
+        assert bad in json.dumps(job.report)
         assert _snapshots() == [] and Edge.objects.filter(edge_type=CAPTURES).count() == 0
 
     @pytest.mark.spec("req-compliance-core-search-snapshot-collector-4")
@@ -283,7 +285,7 @@ class TestRun:
             raise RuntimeError("the runner broke")
 
         monkeypatch.setattr(collector_module, "execute_search", boom)
-        _run(_subclass((str(_search().pk),)), expect=CollectionJobStatus.FAILED.value)
+        _run(_subclass((str(_search().pk),)), expect="failed")
         assert _snapshots() == []
 
     def _fake(self, monkeypatch: pytest.MonkeyPatch, envelope: dict[str, Any]) -> None:
@@ -299,7 +301,7 @@ class TestRun:
     @pytest.mark.spec("req-compliance-core-search-snapshot-collector-5")
     def test_a_graph_shaped_result_fails_the_run(self, isolate_collector_registry: Any, monkeypatch: pytest.MonkeyPatch) -> None:
         self._fake(monkeypatch, {"nodes": [{"id": "x"}], "edges": []})
-        _run(_subclass((str(_search().pk),)), expect=CollectionJobStatus.FAILED.value)
+        _run(_subclass((str(_search().pk),)), expect="failed")
         assert _snapshots() == []
 
     @pytest.mark.spec("req-compliance-core-search-snapshot-collector-6")
@@ -320,13 +322,13 @@ class TestRun:
         row = _snapshots()[0].rows[0]
         assert row["list"] == "[1,2]" and row["obj"] == '{"a":2,"b":1}'
         assert len(row["long"]) == 4096 and row["ok"] == 3 and row["none"] is None
-        warns = [w for w in job.results["warn"] if w["message_code"] == "VALUES_CONVERTED"]
+        warns = [w for w in diagnostics(job, "warn") if w["message_code"] == "VALUES_CONVERTED"]
         assert len(warns) == 1 and warns[0]["message_data"]["count"] == 3
 
     @pytest.mark.spec("req-compliance-core-search-snapshot-collector-7")
     def test_a_row_the_snapshot_cannot_hold_fails_the_run(self, isolate_collector_registry: Any, monkeypatch: pytest.MonkeyPatch) -> None:
         self._fake(monkeypatch, {"nodes": [], "edges": [], "rows": [{f"p{i}": i for i in range(51)}]})
-        _run(_subclass((str(_search().pk),)), expect=CollectionJobStatus.FAILED.value)
+        _run(_subclass((str(_search().pk),)), expect="failed")
         assert _snapshots() == []
 
     @pytest.mark.spec("req-compliance-core-search-snapshot-collector-9")
