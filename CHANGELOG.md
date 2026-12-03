@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.1](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.0...v0.9.1) (2026-12-03)
+
+
+### Features
+
+* cut over the search snapshot collector to the run report (tap[#1447](https://github.com/unified-systems-com/compliance-core-tap/issues/1447)) ([f329ba7](https://github.com/unified-systems-com/compliance-core-tap/commit/f329ba7974afedd4f2144a8331f8f43e7d6da999))
+* cut over to the run report (tap[#1447](https://github.com/unified-systems-com/compliance-core-tap/issues/1447)) ([5be5380](https://github.com/unified-systems-com/compliance-core-tap/commit/5be5380d4a9ed1e58926210a5046372848a7140e))
+* require core v0.6.4, the run report's release ([cc7b9fb](https://github.com/unified-systems-com/compliance-core-tap/commit/cc7b9fb42de1607cb520d2c4ad422f562826e1e7))
+
+
+### Documentation
+
+* **ci:** the plugin-ci pin comment names v0.6.4 ([af28284](https://github.com/unified-systems-com/compliance-core-tap/commit/af282840953ee3eecc0f124c6e336537340f5f15))
+
 ## [0.9.0](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.8.16...v0.9.0) (2026-11-29)
 
 
