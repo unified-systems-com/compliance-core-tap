@@ -209,7 +209,7 @@ class TestEdges:
     )
     @pytest.mark.parametrize("edge", [ASSESSES, ADDRESSES])
     def test_a_statement_edge_to_an_open_wrong_target_is_refused(self, edge: str) -> None:
-        """req-compliance-core-vex-statement-6: pinned so the day core enforces targets, this passes and must be unmarked."""
+        """req-compliance-core-vex-statement-10: pinned so the day core enforces targets, this passes and must be unmarked."""
         n = self._nodes()
         with pytest.raises(InvalidEdgeError):
             create_edge(n["statement"], n["exception"], edge)
