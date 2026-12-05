@@ -100,6 +100,12 @@ class ComplianceException(BaseModel):
             "nodes": [{"type": "compliance_core__compliance_exception_instance"}],
             "edges": [{"type": "GRANTS_COMPLIANCE_EXCEPTION_INSTANCE__compliance_core"}],
         },
+        # The VEX statement a decision was raised from. A reference: the statement is the producer's
+        # and outlives the exception (req-compliance-core-vex-statement-6).
+        {
+            "nodes": [{"type": "compliance_core__compliance_vex_statement"}],
+            "edges": [{"type": "CITES_COMPLIANCE_VEX_STATEMENT__compliance_core"}],
+        },
     ]
     CONTAINMENT_EDGES: ClassVar[tuple[str, ...]] = ("GRANTS_COMPLIANCE_EXCEPTION_INSTANCE__compliance_core",)
 

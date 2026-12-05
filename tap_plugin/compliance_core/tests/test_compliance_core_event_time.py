@@ -20,6 +20,7 @@ from tap_plugin.compliance_core.models import (
     ComplianceScanner,
     ComplianceScanRun,
     ComplianceSearchSnapshot,
+    ComplianceVexStatement,
     ComplianceVulnerability,
 )
 
@@ -29,6 +30,7 @@ from tap_grid.registry import get_model_class, list_entity_types
 DECLARED = {
     ComplianceFinding: Moment(field="first_detected_at", kind="first_seen"),
     ComplianceVulnerability: Moment(field="published_at", kind="published"),
+    ComplianceVexStatement: Moment(field="stated_at", kind="created"),
     ComplianceException: Interval(start="granted_at", kind="created", end="expires_at"),
     ComplianceArtifact: NO_EVENT_TIME,
     ComplianceBoundary: NO_EVENT_TIME,

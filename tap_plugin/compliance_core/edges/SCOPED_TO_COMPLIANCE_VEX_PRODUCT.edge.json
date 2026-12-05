@@ -1,0 +1,32 @@
+{
+  "slug": "SCOPED_TO_COMPLIANCE_VEX_PRODUCT__compliance_core",
+  "name": "Scoped To Compliance VEX Product",
+  "description": "A VEX statement applies to a product: the thing it says is or is not affected (an image, an application version) or a subcomponent inside it (a package). Wildcard target because what a producer's world offers as a product is not compliance_core's to name. A statement with no live product edge applies to nothing the grid holds; it is never widened to every product. The role property says whether the target is the product or a subcomponent, and the locator keeps the identifier the source gave (a purl, a digest), so the scope survives the day its node is not on the grid.",
+  "sources": [
+    "compliance_core__compliance_vex_statement"
+  ],
+  "property_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "role": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "What the target is to the statement, as the producer gives it. Open; the convention is OpenVEX's product and subcomponent."
+      },
+      "locator": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048,
+        "description": "The product's identifier as the source gave it, verbatim (pkg:npm/lodash@4.17.20, sha256:...)."
+      }
+    }
+  },
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "vex-statement"
+  }
+}

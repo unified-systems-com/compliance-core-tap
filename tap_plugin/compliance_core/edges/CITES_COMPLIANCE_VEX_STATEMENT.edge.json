@@ -1,0 +1,17 @@
+{
+  "slug": "CITES_COMPLIANCE_VEX_STATEMENT__compliance_core",
+  "name": "Cites Compliance VEX Statement",
+  "description": "An exception cites a VEX statement it was raised from: the claim a person approved when they made the decision. The exception is the decision and the statement stays the producer's claim; the edge records which claim the decision rests on, so a withdrawn statement shows up under the exception that relied on it.",
+  "sources": [
+    "compliance_core__compliance_exception"
+  ],
+  "targets": [
+    "compliance_core__compliance_vex_statement"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "exception"
+  }
+}
