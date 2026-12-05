@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.1...v0.9.2) (2026-12-05)
+
+
+### Features
+
+* neutral VEX statement type (compliance_vex_statement) ([#121](https://github.com/unified-systems-com/compliance-core-tap/issues/121)) ([4797c53](https://github.com/unified-systems-com/compliance-core-tap/commit/4797c5348f2fe8e0dd9a8711c3271790d85cfaa7))
+
 ## [0.9.1](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.0...v0.9.1) (2026-12-03)
 
 
