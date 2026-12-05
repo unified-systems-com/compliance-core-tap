@@ -189,6 +189,7 @@ layer.
 | req-compliance-core-exception-coverage | [Exception Coverage](#exception-coverage) | Implemented | Coverage is computed, never stored: two `module` Search runners, `finding-exception-coverage` and `exceptions-due-review`. Unset or stale means not covered. |
 | req-compliance-core-exception-lifecycle | [Exception Lifecycle](#exception-lifecycle) | Proposed | Withdrawal cascades through containment; falsification updates the instance and keeps it; a re-minted finding is a new entity the checker must re-bind. |
 | req-compliance-core-exception-checker | [Exception Checker Contract](#exception-checker-contract) | Proposed | What a plugin that checks an exception on a schedule owes the grid; compliance_core ships no checker. |
+| req-compliance-core-vex-statement | [VEX Statement Modeling](#vex-statement-modeling) | Implemented | `compliance_vex_statement`: one producer's claim that a vulnerability does or does not affect a product, separate from the exception; open status and justification with OpenVEX's values as the convention; four edges. |
 | req-compliance-core-naming | [Naming Discipline](#naming-discipline) | Implemented | `compliance_` node-name prefix; edge object noun tracks the node type. |
 | req-compliance-core-deps | [Dependency Direction](#dependency-direction) | Implemented | Downward-only; declared in consumers' `pyproject.toml` + `depends_on`. |
 | req-compliance-core-consumer-retargets | [Consumer Retargets](#consumer-retargets) | Implemented | fedramp/samsite retarget type strings + edges; the fedramp bridge edge `RELATED_INDICATOR` was generalized into `CONCERNS_COMPLIANCE_CONTROL` (compliance_core, wildcard target). |
@@ -218,7 +219,7 @@ RID: `req-compliance-core-models`
 
 Status: `Implemented`
 
-Six node types (three more, added 2026-10-15, have their own sections: [Vulnerability](#vulnerability-modeling), [Scanner](#scanner-modeling), [Scan Run](#scan-run-modeling)), `entity_type = compliance_core__<name>`, fields carried forward
+Six node types (three more, added 2026-10-15, have their own sections: [Vulnerability](#vulnerability-modeling), [Scanner](#scanner-modeling), [Scan Run](#scan-run-modeling); and one added 2026-12-05: [VEX Statement](#vex-statement-modeling)), `entity_type = compliance_core__<name>`, fields carried forward
 faithfully from the `fedramp_20x_ksi` originals:
 
 | entity_type | from | key fields |
@@ -1348,6 +1349,60 @@ An item is one of:
 | req-compliance-core-panel-report-15 | Cut Line | Implemented | A report with `cut_line` begins with a dashed hairline carrying that word, and a report without it draws none. | The agency report carries none; the internal one carries `Internal`. |
 | req-compliance-core-panel-report-16 | Escaped | Implemented | Config and row strings are escaped, config holds no HTML, and a row value containing markup renders as text. | |
 | req-compliance-core-panel-report-17 | Reads Only | Implemented | The panel writes no node or edge and runs only Searches it is linked to. | |
+
+### VEX Statement Modeling
+----
+RID: `req-compliance-core-vex-statement`
+
+Status: `Implemented`
+
+A VEX (Vulnerability Exploitability eXchange) statement is a producer's claim about one vulnerability and one product: the product is or is not affected, it was fixed, or it is under investigation, and why. VEX is a published standard in three encodings (OpenVEX, CycloneDX VEX, CSAF VEX), so the claim is neutral vocabulary: a scanner that keeps VEX annotations (Anchore), an SBOM matcher that reads a CycloneDX `analysis` block (`req-computing-core-sbom-vulns-14`) and an importer of vendor VEX documents all write the same type, and a VDR plugin reads it without knowing which tool made it. Without it, each VDR plugin would have to know every scanner's own VEX node, which is the coupling the neutral finding removed for findings.
+
+**A statement is a claim, not a decision.** `compliance_exception` records an approved decision, with an approver, a review date and an expiry. A statement has none of them, and folding the two together would make every scanner's claim read as an approval with no approver. They stay separate types (George, Q51b, 2026-12-05). A VDR plugin may raise an exception from a statement once someone approves it, and the exception then cites the statement (`CITES_COMPLIANCE_VEX_STATEMENT`), so a statement that is later withdrawn shows under the decision that relied on it.
+
+| field | type | meaning |
+| --- | --- | --- |
+| `source`, `source_key` | strings | Identity (`req-compliance-core-identity`). `source` is the producer's slug; `source_key` is the producer's own stable id for the statement (Anchore: the scanner, the scope and the annotation uuid; OpenVEX: the statement `@id`). Never the status, which is what changes. compliance_core never parses it. |
+| `name` | string, required | A label for reviewers. |
+| `state` | `current` or `withdrawn`, required | The statement's lifecycle, which this type defines. `withdrawn` means the producer no longer makes the statement; the node is kept so history shows it, and it is not a claim to rely on. Required, so a statement is never read as current by default. |
+| `status` | string, 1 to 64 characters, required | The VEX status as the producer gave it. Open (Q4c, Q51c). The convention is OpenVEX's `not_affected`, `affected`, `fixed` and `under_investigation`; a producer whose source uses another encoding writes the OpenVEX word where one means the same, and keeps its own word where none does. |
+| `justification` | string, 1 to 128 characters; null | Why the status holds, as the producer gave it. Open. The convention is OpenVEX's five labels in OpenVEX's own spelling (`component_not_present`, `vulnerable_code_not_present`, `vulnerable_code_not_in_execute_path`, `vulnerable_code_cannot_be_controlled_by_adversary`, `inline_mitigations_already_exist`). A producer's further word is kept, never dropped or refused: Anchore's sixth, `fix_not_planned`, is the case that decided this. The exception's closed kebab-case list is a different field on a different type; a VDR plugin raising an exception maps one to the other. |
+| `status_notes`, `impact_statement`, `action_statement` | text; null | The author's notes, the statement of why the product is not affected, and the action for an affected one, as given. |
+| `author` | string, at most 512; null | Who made the statement (a vendor, an organization, a person), as the producer names them. |
+| `stated_at`, `revised_at` | datetime; null | When the producer says the statement was made, and last changed. `stated_at` is the event time (`created`). |
+
+Default dimension: `compliance: vex-statement`.
+
+The vulnerability, the product and the findings are edges:
+
+| edge | from → to | meaning |
+| --- | --- | --- |
+| `ASSESSES_COMPLIANCE_VULNERABILITY` | statement → `compliance_vulnerability` | The vulnerability the statement is about. Exactly one, by the producer's rule (edges carry no cardinality). The producer writes the vulnerability record when the grid does not hold it, keyed by its id, so the statement keeps no second copy of the id. |
+| `SCOPED_TO_COMPLIANCE_VEX_PRODUCT` | statement → any node | The product the statement applies to (an image, an application version) or a subcomponent in it (a package). Wildcard target: what a producer's world offers is not compliance_core's to name. Properties: `role` (open; convention OpenVEX's `product` and `subcomponent`) and `locator` (the identifier the source gave, such as a purl or a digest, so the scope survives the day its node is not on the grid). A statement with no live product edge applies to nothing the grid holds and is never widened. |
+| `ADDRESSES_COMPLIANCE_FINDING` | statement → `compliance_finding` | The producer's own data says the statement was applied to that finding. Written only from that record, never inferred from a matching vulnerability id and package: that match is a VDR plugin's judgement. |
+| `CITES_COMPLIANCE_VEX_STATEMENT` | `compliance_exception` → statement | The claim an approved decision was raised from. Dimension `compliance: exception`. |
+
+All four are plain references (`{"discriminators": []}`); none is containment, so nothing the statement points at retires with it, and an exception's retirement does not retire the statement it cited.
+
+#### Implementation
+
+- `ComplianceVexStatement` in `tap_plugin/compliance_core/models/compliance_vex_statement.py`, entity type `compliance_core__compliance_vex_statement`, `NATURAL_KEY = ("source", "source_key")`, `EVENT_TIME = Moment("stated_at", "created")`, `CREATE_REQUIRED = ["name", "state", "status"]`, `OUTBOUND_EDGES` for the first three edges and `INBOUND_EDGES` for the fourth. `STATUS_CONVENTION` and `JUSTIFICATION_CONVENTION` name the OpenVEX values for producers; nothing validates against them.
+- `compliance_vulnerability.INBOUND_EDGES` admits `ASSESSES_COMPLIANCE_VULNERABILITY`; `compliance_exception.OUTBOUND_EDGES` admits `CITES_COMPLIANCE_VEX_STATEMENT`, as a reference.
+- Four edge definitions, a manifest entry, the `vex-statement` icon, and migration `0002_vex_statement`, which depends on `tap_grid 0002_identity_lock` (present from tap v0.6.4, the plugin's floor).
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-vex-statement-1 | The Node Exists With A Key And A Dimension | Implemented | The entity type is `compliance_core__compliance_vex_statement`, it keys on `("source", "source_key")`, and a new statement carries `compliance: vex-statement`. | `tests/test_vex_statement.py::TestNode::test_type_key_and_dimension` |
+| req-compliance-core-vex-statement-2 | Declared, Not Defaulted; Null Is Unobserved | Implemented | A statement without `name`, `state` or `status` is refused; every other field a producer did not write is `null`. | Authorizes the model's `# noqa: DJ001  (req-compliance-core-vex-statement-2)`. `::TestNode::test_name_state_and_status_are_required`, `::test_an_unwritten_field_is_unobserved` |
+| req-compliance-core-vex-statement-3 | Status And Justification Are Open | Implemented | Any non-empty string up to the length limit is accepted and kept as written for `status` and `justification`, the OpenVEX values and `fix_not_planned` included; an empty string or a non-string is refused. | Q4c, Q51c. `::TestNode::test_status_is_open`, `::test_justification_is_open_and_keeps_anchores_sixth`, `::test_an_empty_or_non_string_word_is_refused` |
+| req-compliance-core-vex-statement-4 | State Has Two Values | Implemented | `state` accepts `current` and `withdrawn` and refuses anything else, null included. | The type's own lifecycle, not an outside vocabulary. `::TestNode::test_state_takes_the_two_lifecycle_values`, `::test_state_outside_the_two_is_refused` |
+| req-compliance-core-vex-statement-5 | One Statement Per Producer And Key | Implemented | Re-sending a statement under its key, withdrawn, updates the one node; the same `source_key` from two producers is two nodes, each keeping its own status. | Through `grift_import`. A GRIFT node under an existing key replaces the row, so a producer re-sends every field it owns (Issue# 1071 - tap). `::TestNode::test_withdrawal_is_one_node_under_its_key`, `::test_two_producers_saying_opposite_things_are_two_nodes` |
+| req-compliance-core-vex-statement-6 | The Four Edges | Implemented | Each edge connects its endpoints and carries its dimension; the product edge accepts any target with an open `role` and a `locator`, and refuses an empty or unknown property; a wrong-way or wrong-type edge is refused wherever a closed end forbids it; all four are plain references and none is containment. | Edge validation is a permission union (`req-compliance-core-exception-instance-5`), so an end that declares no edges does not refuse on its own. `::TestEdges` |
+| req-compliance-core-vex-statement-7 | A Claim, Not A Decision | Implemented | The statement carries none of the exception's decision fields (`kind`, `approver`, `granted_at`, `review_by`, `expires_at`). | Q51b. `::TestEdges::test_a_statement_is_not_an_exception` |
+| req-compliance-core-vex-statement-8 | One Vulnerability Per Statement | Deferred | A producer writes exactly one `ASSESSES_COMPLIANCE_VULNERABILITY` per statement. | Producer's rule: edge definitions carry no cardinality, as for `req-compliance-core-scan-edges-7`. |
+| req-compliance-core-vex-statement-9 | Addresses Only What The Producer Recorded | Deferred | `ADDRESSES_COMPLIANCE_FINDING` is written only where the producer's data names the finding, never by matching. | Producer's rule: the node cannot see how an edge was chosen. |
 
 ### Naming Discipline
 ----

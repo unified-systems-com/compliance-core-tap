@@ -1,0 +1,17 @@
+{
+  "slug": "ADDRESSES_COMPLIANCE_FINDING__compliance_core",
+  "name": "Addresses Compliance Finding",
+  "description": "A VEX statement addresses a finding: the producer's own data says the statement was applied to that finding (Anchore records the annotation on the finding it suppressed). Written only from that record, never guessed by matching a vulnerability id and a package, because that match is a VDR plugin's judgement and not the producer's observation.",
+  "sources": [
+    "compliance_core__compliance_vex_statement"
+  ],
+  "targets": [
+    "compliance_core__compliance_finding"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "vex-statement"
+  }
+}
