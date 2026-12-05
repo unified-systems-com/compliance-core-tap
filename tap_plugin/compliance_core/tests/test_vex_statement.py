@@ -201,6 +201,19 @@ class TestEdges:
         with pytest.raises(InvalidEdgeError):
             create_edge(n[src], n[dst], edge)
 
+    @pytest.mark.xfail(
+        strict=True,
+        raises=pytest.fail.Exception,
+        reason="Issue# 397 - tap: an edge definition's sources admit the edge while its targets are not checked against "
+        "the source node's own OUTBOUND_EDGES, so an end that declares no inbound edges lets a wrong target in",
+    )
+    @pytest.mark.parametrize("edge", [ASSESSES, ADDRESSES])
+    def test_a_statement_edge_to_an_open_wrong_target_is_refused(self, edge: str) -> None:
+        """req-compliance-core-vex-statement-6: pinned so the day core enforces targets, this passes and must be unmarked."""
+        n = self._nodes()
+        with pytest.raises(InvalidEdgeError):
+            create_edge(n["statement"], n["exception"], edge)
+
     def test_every_edge_is_a_plain_reference(self) -> None:
         """req-compliance-core-vex-statement-6: plain identity, and nothing the statement points at retires with it."""
         for slug in (ASSESSES, SCOPED, ADDRESSES, CITES):
