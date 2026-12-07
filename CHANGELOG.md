@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.3](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.2...v0.9.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* raise the tap floor to v0.7.1 with the boot-record identity block (tap[#1760](https://github.com/unified-systems-com/compliance-core-tap/issues/1760)) ([681489f](https://github.com/unified-systems-com/compliance-core-tap/commit/681489f0efa953adfcf1361831d8cc8bd3ef51ec))
+* raise the tap floor to v0.7.1 with the boot-record identity block (tap[#1760](https://github.com/unified-systems-com/compliance-core-tap/issues/1760)) ([a16d0db](https://github.com/unified-systems-com/compliance-core-tap/commit/a16d0db67a915c086311c46311d4d9032461f57f))
+
 ## [0.9.2](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.1...v0.9.2) (2026-12-05)
 
 
