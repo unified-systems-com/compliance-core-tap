@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.4](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.3...v0.9.4) (2026-12-10)
+
+
+### Features
+
+* declare FOUND_ON_COMPLIANCE_TARGET, finding -&gt; where it was found (SAV-1) ([bf73c74](https://github.com/unified-systems-com/compliance-core-tap/commit/bf73c7419f82695a7398c39e9237eede014418df))
+* declare FOUND_ON_COMPLIANCE_TARGET, finding -&gt; where it was found (SAV-1) ([7f90dd6](https://github.com/unified-systems-com/compliance-core-tap/commit/7f90dd6d585bb02be4e1ff59a50a0b85a060058b))
+* specify and test FOUND_ON_COMPLIANCE_TARGET (SAV-1) ([36f46fc](https://github.com/unified-systems-com/compliance-core-tap/commit/36f46fc1f3c18cd3e74fddd49210bf8e6209439a))
+
+
+### Bug Fixes
+
+* refuse properties on FOUND_ON_COMPLIANCE_TARGET with a closed empty schema ([5ec08b0](https://github.com/unified-systems-com/compliance-core-tap/commit/5ec08b0680936466d0c9fbaaef072ebcdad34c64))
+
 ## [0.9.3](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.2...v0.9.3) (2026-12-07)
 
 
