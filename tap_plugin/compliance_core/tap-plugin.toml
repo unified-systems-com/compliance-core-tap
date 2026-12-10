@@ -63,7 +63,7 @@ exceptions-due-review = "tap_plugin.compliance_core.searches.exception_coverage.
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "8a0edddcd6b8ae1604d230ce97e608e8ccb75f7c1a2d44ad03bdd0c6dc3f7949"
+sha256 = "b3f9c92fea787c82a772525b52446cf6c9f28a5d23d5f12823f74e37661f3498"
 
 [grift]
 dimension = "grift/dimension.grift.json"
