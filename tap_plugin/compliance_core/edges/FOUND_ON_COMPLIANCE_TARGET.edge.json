@@ -5,6 +5,11 @@
   "sources": [
     "compliance_core__compliance_finding"
   ],
+  "property_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
   "identity": {
     "discriminators": []
   },

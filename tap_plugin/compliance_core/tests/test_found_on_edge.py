@@ -55,7 +55,9 @@ class TestDeclaration:
         assert definition["name"] == "Found On Compliance Target"
         assert definition["sources"] == [FINDING_TYPE]
         assert "targets" not in definition, "the target is a wildcard: compliance_core names no producer type"
-        assert "property_schema" not in definition, "the edge carries no properties"
+        # A closed, empty schema, not an absent one: core keeps (and only warns about) the properties of a
+        # schemaless edge until it enforces req-grid-edge-schema-required-1, so "no properties" is declared.
+        assert definition["property_schema"] == {"type": "object", "additionalProperties": False, "properties": {}}
         assert definition["identity"] == {"discriminators": []}
         assert definition["default_dimensions"] == {"compliance": "finding"}
 
@@ -84,11 +86,6 @@ class TestEdge:
             create_edge(n[src].entity, n["boundary"].entity, SLUG)
 
     @pytest.mark.spec("req-compliance-core-found-on-4")
-    @pytest.mark.xfail(
-        strict=True,
-        reason="core warns, not refuses, on properties of a schemaless edge until it flips "
-        "ENFORCE_EDGE_SCHEMA_REQUIRED (req-grid-edge-schema-required-1); passes once it does",
-    )
     def test_a_property_is_refused(self) -> None:
         n = _nodes()
         with pytest.raises(Exception, match=r"(?i)propert|schema"):
