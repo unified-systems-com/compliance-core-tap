@@ -42,6 +42,7 @@ ASSESSES_COMPLIANCE_VULNERABILITY__compliance_core = "edges/ASSESSES_COMPLIANCE_
 SCOPED_TO_COMPLIANCE_VEX_PRODUCT__compliance_core = "edges/SCOPED_TO_COMPLIANCE_VEX_PRODUCT.edge.json"
 ADDRESSES_COMPLIANCE_FINDING__compliance_core = "edges/ADDRESSES_COMPLIANCE_FINDING.edge.json"
 CITES_COMPLIANCE_VEX_STATEMENT__compliance_core = "edges/CITES_COMPLIANCE_VEX_STATEMENT.edge.json"
+FOUND_ON_COMPLIANCE_TARGET__compliance_core = "edges/FOUND_ON_COMPLIANCE_TARGET.edge.json"
 
 # Module Search runners (req-compliance-core-searches). Registered under the runner's module scope,
 # so a Search stores `tap_plugin.compliance_core.searches.cross_tabs:<key>`.

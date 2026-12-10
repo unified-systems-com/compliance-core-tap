@@ -1,0 +1,19 @@
+{
+  "slug": "FOUND_ON_COMPLIANCE_TARGET__compliance_core",
+  "name": "Found On Compliance Target",
+  "description": "A finding was observed on that thing: a host, an image, a package, whatever the producer's world has. Wildcard target because compliance_core must not name a producer's types. Each scanner writes it to the place its finding was found. A finding with no found-on edge says nothing about where it was found, and a consumer then falls back to its own reach (fedramp_20x_vdr fans it out to every host that installs the carrying package). Ruled by George 2026-12-10 (stackarmor_vdr critical path, Q7a and Q11a).",
+  "sources": [
+    "compliance_core__compliance_finding"
+  ],
+  "property_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "finding"
+  }
+}
