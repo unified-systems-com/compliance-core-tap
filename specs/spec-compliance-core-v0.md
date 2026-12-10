@@ -51,7 +51,8 @@
     2026-10-15 (Issue# 38 - this repo), `SCANNED_COMPLIANCE_TARGET`
     (see `req-compliance-core-scan-edges`); proposed 2026-10-19, `GRANTS_COMPLIANCE_EXCEPTION_INSTANCE`,
     `EXEMPTS_COMPLIANCE_VULNERABILITY`, `SCOPED_TO_COMPLIANCE_EXCEPTION_TARGET`
-    (see `req-compliance-core-exception-edges`).
+    (see `req-compliance-core-exception-edges`); added 2026-12-10, `FOUND_ON_COMPLIANCE_TARGET`
+    (see `req-compliance-core-found-on`).
   - **Default dimensions** (see `req-compliance-core-regime-neutral`): a neutral
     per-type marker under the `compliance` key (e.g. `compliance: finding`); the
     **regime** dimension (`fedramp-20x`, `soc2`, …) is layered per-instance by the
@@ -176,6 +177,7 @@ layer.
 | req-compliance-core-scanner | [Scanner Modeling](#scanner-modeling) | Implemented | `compliance_scanner`: an installed instance of a detection tool at one place, never a version. |
 | req-compliance-core-scan-run | [Scan Run Modeling](#scan-run-modeling) | Implemented | `compliance_scan_run`: one execution of a scanner; carries the tool version, commit, ref, category, time, outcome, result count and the database build it matched against. |
 | req-compliance-core-scan-edges | [Scan Edges](#scan-edges) | Implemented | `CONCERNS_COMPLIANCE_VULNERABILITY`, `PERFORMS_COMPLIANCE_SCAN_RUN`, `REPORTS_COMPLIANCE_FINDING`, `DETECTS_COMPLIANCE_FINDING`, `RUNS_AT_LOCATION`, `SCANNED_COMPLIANCE_TARGET`. |
+| req-compliance-core-found-on | [Found-On Edge](#found-on-edge) | Implemented | `FOUND_ON_COMPLIANCE_TARGET`: a finding to the place it was found, any node as the target, no properties; each scanner writes it, and a finding without one says nothing about where it was found. |
 | req-compliance-core-searches | [Vulnerability Cross-Tab Searches](#vulnerability-cross-tab-searches) | Implemented | Two `module` Search runners, `vulnerability-components` and `component-severity`, return table rows by ORM aggregation under the read rules Gryphon applies. |
 | req-compliance-core-reach | [Findings Reached Searches](#findings-reached-searches) | Implemented | Two generic `module` Search runners, `findings-reached-count` and `findings-reached-list`, count and list the distinct open findings a root reaches along edge-type chains given as input, which Gryphon cannot sum across paths. |
 | req-compliance-core-dimension-coverage | [Dimension Coverage Search](#dimension-coverage-search) | Implemented | One generic `module` Search runner, `dimension-coverage`, counts the entities carrying each value of a dimension key, broken down by entity type, which Gryphon cannot group. |
@@ -561,6 +563,44 @@ Six edges, each its own mechanical relationship, all references (none is contain
 | req-compliance-core-scan-edges-9 | A Run May Scan Any Node | Implemented | `SCANNED_COMPLIANCE_TARGET` accepts any node as its target from a scan run, carries the `scan-run` dimension, and keeps `outcome` and `reason` as written. | `::TestEdges::test_a_run_may_scan_any_node_and_says_how_it_ended` |
 | req-compliance-core-scan-edges-10 | Outcome Is Required, Only Runs Scan | Implemented | A `SCANNED_COMPLIANCE_TARGET` without a string `outcome`, with an empty one, or with an unknown property is refused, and a scanner or vulnerability as its source is refused. | `::TestEdges::test_a_scanned_target_edge_requires_a_string_outcome`, `::test_only_a_run_may_scan_a_target` |
 | req-compliance-core-scan-edges-11 | Fix State Names Why | Implemented | `CONCERNS_COMPLIANCE_VULNERABILITY` accepts an optional `fix_state` that is one of `fixed`, `not-fixed`, `wont-fix` or `unknown` and keeps it as written; an edge without it is valid; any other string, a non-string or an unknown property is refused; the edge definition's description and property schema describe it. | `::TestEdges::test_fix_state_keeps_each_of_the_four_scanner_words_beside_fixed_versions`, `::test_an_edge_without_fix_state_is_valid_and_says_nothing`, `::test_fix_state_refuses_anything_but_the_four_words`. Lets "no fix yet" and "will not be fixed" be told apart; `fixed_versions` is unchanged. |
+
+### Found-On Edge
+----
+RID: `req-compliance-core-found-on`
+
+Status: `Implemented`
+
+A finding is about one place, but nothing on the grid said which. A scanner-written finding is carried by a package (`CARRIES_COMPLIANCE_FINDING`), and one package node is installed by many hosts, so a consumer that follows the carrier reaches every host with that package, not the one the scanner looked at (unified-systems-com/fedramp-20x-vdr-tap#68, SAV-1). The scanner knows where it found the finding; this edge is where it says so.
+
+**The ruling.** George, 2026-12-10, Q7a, on the stackarmor_vdr critical path (recorded in tap-sessions `handoffs/2026-12-10-stackarmor-vdr/RULING.md`): "compliance_core declares a found-on edge from finding to where it was found, open on the target side; each scanner writes it." And Q11a, the same day: a finding with no found-on edge (Grype's) keeps fanning out to every host that installs the package.
+
+| edge (compliance_core) | endpoints | properties |
+| --- | --- | --- |
+| `FOUND_ON_COMPLIANCE_TARGET` | `compliance_finding` → any node (wildcard target) | none |
+
+**Direction.** From the finding to the place, as `CONCERNS_COMPLIANCE_VULNERABILITY` and `CONCERNS_COMPLIANCE_CONTROL` go from the finding to what it is about.
+
+**Wildcard target.** What a finding is found on is whatever the producer's world has (a computing_core host, an image, a package), and compliance_core must not name a producer's types, for the reason `RUNS_AT_LOCATION` and `SCANNED_COMPLIANCE_TARGET` have open targets. The target needs no `INBOUND_EDGES` change: core's permission union admits the edge from its own declaration even at a type that closes its inbound edges.
+
+**No properties.** The edge says only where. It differs from `CARRIES_COMPLIANCE_FINDING`, which says what carries the finding (the package), and from `SCANNED_COMPLIANCE_TARGET`, which says what a run examined and how that ended.
+
+**Each scanner writes it.** The producer that mints the finding writes the edge to the place its own record names. compliance_core ships no writer (`req-compliance-core-scope`) and does not infer the place from a detection, a carrier or a scan run.
+
+**No edge means not said.** A finding with no found-on edge says nothing about where it was found. It is not "found nowhere" and not "found everywhere": a consumer falls back to its own reach, and fedramp_20x_vdr's reach then fans the finding out to every host that installs the carrying package (Q11a). A producer that knows the place and omits the edge is wrong; one whose source has no place (Grype, keyed by vulnerability and package) writes none.
+
+**Identity, dimension, ends.** The plain identity (`{"discriminators": []}`), so a re-sent edge is the same edge. A reference, never containment: retiring the host leaves the finding, and retiring the finding leaves the host. It has no typed target, so its default dimension takes its source's family, `compliance: finding`, as `SCANNED_COMPLIANCE_TARGET` takes `scan-run`. A source type that closes its outbound edges (a scanner, a scan run, a vulnerability) is refused; a type that declares none is admitted by the same permission union `req-compliance-core-scan-edges` describes, and a producer keeps to findings as the source. Cardinality is the producer's: a finding found on two places has two edges.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-found-on-1 | Declared, Finding To Anything | Implemented | `FOUND_ON_COMPLIANCE_TARGET__compliance_core` is registered in the manifest; its definition names `compliance_finding` as the only source, has no `targets` key, no `property_schema`, the plain identity, and the `compliance: finding` dimension. | `tests/test_found_on_edge.py::TestDeclaration::test_the_definition_is_a_finding_to_any_node_with_no_properties`, `::test_the_manifest_registers_it` |
+| req-compliance-core-found-on-2 | Found On Any Node | Implemented | A finding may be found on any node, including a type that declares its inbound edges, and the edge carries `compliance: finding` and no properties. | `::TestEdge::test_a_finding_may_be_found_on_any_node` |
+| req-compliance-core-found-on-3 | Only A Finding Is Found On Something | Implemented | A scanner, a scan run or a vulnerability as the source is refused. | `::TestEdge::test_only_a_finding_is_found_on_something` |
+| req-compliance-core-found-on-4 | No Properties | Deferred | An edge written with a property is refused. | The definition declares no `property_schema` (-1). Blocked on core: tap v0.7.1 logs `[d393]` and keeps the properties of a schemaless edge until it sets `ENFORCE_EDGE_SCHEMA_REQUIRED` (`req-grid-edge-schema-required-1`, Partial). Pinned by the strict expected failure `::TestEdge::test_a_property_is_refused`, which passes once core refuses; then this becomes Implemented. |
+| req-compliance-core-found-on-5 | A Reference | Implemented | Retiring either end with cascade leaves the other live. | `::TestEdge::test_it_is_a_reference_not_containment` |
+| req-compliance-core-found-on-6 | Each Scanner Writes It | Deferred | A producer that knows where its finding was found writes this edge to that place. | Producer's rule, in each scanner plugin's spec (qualys, tenable, anchore, aws_core). compliance_core cannot see what a producer knew. |
+| req-compliance-core-found-on-7 | No Edge Says Nothing | Deferred | A consumer reads a finding with no found-on edge as "place not said" and falls back to its own reach; fedramp_20x_vdr fans it out to every installing host (Q11a). | Consumer's rule, in fedramp_20x_vdr's reach requirements. |
 
 ### Vulnerability Cross-Tab Searches
 
