@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.6](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.5...v0.9.6) (2026-12-11)
+
+
+### Features
+
+* finding status "withdrawn" and its withdrawal_reason ([1600cec](https://github.com/unified-systems-com/compliance-core-tap/commit/1600cec82f9847ec478cfde26b50f9f05c258156))
+* finding status "withdrawn" and its withdrawal_reason ([271d43c](https://github.com/unified-systems-com/compliance-core-tap/commit/271d43c77f9bc9d0c2b9c056468a8f566e3f51db))
+
 ## [0.9.5](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.4...v0.9.5) (2026-12-11)
 
 
