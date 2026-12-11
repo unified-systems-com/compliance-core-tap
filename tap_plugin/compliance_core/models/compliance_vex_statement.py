@@ -63,7 +63,9 @@ class ComplianceVexStatement(BaseModel):
     ENTITY_TYPE: ClassVar[str] = "compliance_core__compliance_vex_statement"
     # WHO said it and WHAT THEY CALL IT. The producer's own stable id for the statement (Anchore's
     # annotation uuid within its scope, an OpenVEX statement's @id), never the status, which is the
-    # thing that changes.
+    # thing that changes. A source with no statement id (an OS vendor's per-stream status table)
+    # keys on the claim: vulnerability, product and status, so a status change withdraws the old
+    # statement and writes a new one (req-compliance-core-vex-statement-11).
     NATURAL_KEY: ClassVar[tuple[str, ...]] = ("source", "source_key")
     # Event time: when the producer made the statement. revised_at is the producer editing it.
     EVENT_TIME: ClassVar[Moment] = Moment("stated_at", "created")
