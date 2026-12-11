@@ -192,6 +192,7 @@ layer.
 | req-compliance-core-exception-lifecycle | [Exception Lifecycle](#exception-lifecycle) | Proposed | Withdrawal cascades through containment; falsification updates the instance and keeps it; a re-minted finding is a new entity the checker must re-bind. |
 | req-compliance-core-exception-checker | [Exception Checker Contract](#exception-checker-contract) | Proposed | What a plugin that checks an exception on a schedule owes the grid; compliance_core ships no checker. |
 | req-compliance-core-vex-statement | [VEX Statement Modeling](#vex-statement-modeling) | Implemented | `compliance_vex_statement`: one producer's claim that a vulnerability does or does not affect a product, separate from the exception; open status and justification with OpenVEX's values as the convention; four edges. |
+| req-compliance-core-vulnerability-rating | [Vulnerability Rating Modeling](#vulnerability-rating-modeling) | Implemented | `compliance_vulnerability_rating`: one issuer's own rating of a vulnerability on its own scale, verbatim, with an optional CVSS group; many per vulnerability, one per producer and key; one edge to the vulnerability. |
 | req-compliance-core-naming | [Naming Discipline](#naming-discipline) | Implemented | `compliance_` node-name prefix; edge object noun tracks the node type. |
 | req-compliance-core-deps | [Dependency Direction](#dependency-direction) | Implemented | Downward-only; declared in consumers' `pyproject.toml` + `depends_on`. |
 | req-compliance-core-consumer-retargets | [Consumer Retargets](#consumer-retargets) | Implemented | fedramp/samsite retarget type strings + edges; the fedramp bridge edge `RELATED_INDICATOR` was generalized into `CONCERNS_COMPLIANCE_CONTROL` (compliance_core, wildcard target). |
@@ -221,7 +222,7 @@ RID: `req-compliance-core-models`
 
 Status: `Implemented`
 
-Six node types (three more, added 2026-10-15, have their own sections: [Vulnerability](#vulnerability-modeling), [Scanner](#scanner-modeling), [Scan Run](#scan-run-modeling); and one added 2026-12-05: [VEX Statement](#vex-statement-modeling)), `entity_type = compliance_core__<name>`, fields carried forward
+Six node types (three more, added 2026-10-15, have their own sections: [Vulnerability](#vulnerability-modeling), [Scanner](#scanner-modeling), [Scan Run](#scan-run-modeling); one added 2026-12-05: [VEX Statement](#vex-statement-modeling); and one added 2026-12-10: [Vulnerability Rating](#vulnerability-rating-modeling)), `entity_type = compliance_core__<name>`, fields carried forward
 faithfully from the `fedramp_20x_ksi` originals:
 
 | entity_type | from | key fields |
@@ -1445,6 +1446,51 @@ All four are plain references (`{"discriminators": []}`); none is containment, s
 | req-compliance-core-vex-statement-9 | Addresses Only What The Producer Recorded | Deferred | `ADDRESSES_COMPLIANCE_FINDING` is written only where the producer's data names the finding, never by matching. | Producer's rule: the node cannot see how an edge was chosen. |
 | req-compliance-core-vex-statement-10 | Wrong Targets Refused Everywhere | Deferred | A statement's `ASSESSES` edge to anything but a vulnerability, and its `ADDRESSES` edge to anything but a finding, is refused, including to a type that declares no inbound edges (an exception). | Blocked on Issue# 397 - tap: core's permission union admits the edge when its definition's `sources` name the statement and the target declares no inbound edges, without applying the statement's own outbound target rule. No plugin-side hook exists (per-edge validation is Issue# 1237 - tap, unbuilt). Pinned by the strict expected failure `::TestEdges::test_a_statement_edge_to_an_open_wrong_target_is_refused`, which passes once core enforces targets; then this becomes Implemented. |
 | req-compliance-core-vex-statement-11 | A Source With No Statement Id Keys On The Claim | Deferred | A producer whose source gives no statement id puts the vulnerability, the product and the status in `source_key`, and on a change of status withdraws the old statement and writes a new one. | Producer's rule (George via atc2, Q23c, 2026-12-10): the node cannot see how a key was built. First producer: vuln_mosaic's Amazon Linux source (unified-systems-com/vuln-mosaic-tap#64). |
+
+### Vulnerability Rating Modeling
+----
+RID: `req-compliance-core-vulnerability-rating`
+
+Status: `Implemented`
+
+A vulnerability rating is one issuer's own rating of one vulnerability, on the issuer's own scale. A CNA that assigned a CVE often rates it under its own security policy ("Moderate") and publishes no CVSS; a Linux distribution rates the same CVE for its own build ("Important") and publishes its own CVSS beside the word. Neither is the CVE's CVSS score, and neither may overwrite it: `compliance_vulnerability`'s CVSS group stays the one CVE-wide score (`req-compliance-core-vulnerability`), and each issuer's rating is its own node, so a CNA's Low and a distribution's Important sit side by side and a reader sees that the issuers disagree with each other and with the score (George, Q26a and Q24b, 2026-12-10; Issue# 131 - compliance-core-tap).
+
+**Verbatim, never normalised.** The rating is kept exactly as the issuer wrote it. Scales differ (Amazon Linux's Critical, Important, Medium and Low; a vendor's Low, Moderate, High, Critical; Amazon's own guide also writes "Moderate"), and a mapping onto one scale is a reader's judgement, not a fact the grid holds. The scale is named beside the rating so a reader knows whose words they are.
+
+| field | type | meaning |
+| --- | --- | --- |
+| `source`, `source_key` | strings | Identity (`req-compliance-core-identity`). `source` is the producer's slug; `source_key` is the producer's own stable id for the rating, never the rating text, which is what changes. compliance_core never parses it. vuln_mosaic's convention: `cna:<CNA orgId>:<CVE id>` for a CNA's rating, `alas:<CVE id>` for Amazon Linux's. |
+| `name` | string, required | A label for reviewers. |
+| `state` | `current` or `withdrawn`, required | The rating's lifecycle, as for a VEX statement. `withdrawn` means the issuer no longer publishes it; the node is kept so history shows it. |
+| `issuer` | string, 1 to 255, required | Who issued the rating, as the source names it (a CNA's short name, "Amazon Linux"). |
+| `rating` | string, 1 to 128, required | The rating as the issuer wrote it. Open and verbatim. |
+| `scale` | string, 1 to 2048; null | The scale the rating is on, as the issuer names it: a CNA metric's `other.type`, usually the URL of its policy; Amazon Linux's FAQ. |
+| `cvss_score`, `cvss_vector`, `cvss_version` | number 0 to 10, strings; null | The issuer's own CVSS for this rating, when it publishes one. There is no `cvss_source`: the issuer is the source. |
+
+No event time (`NO_EVENT_TIME`): no source publishes a time for the rating itself yet. Default dimension: `compliance: vulnerability-rating`.
+
+| edge | from → to | meaning |
+| --- | --- | --- |
+| `RATES_COMPLIANCE_VULNERABILITY` | rating → `compliance_vulnerability` | The vulnerability the rating is of. Exactly one, by the producer's rule (edges carry no cardinality). The producer writes the vulnerability record when the grid does not hold it, keyed by its id, so the rating keeps no second copy of the id. A plain reference (`{"discriminators": []}`), not containment. Its own edge rather than `ASSESSES_COMPLIANCE_VULNERABILITY`: that edge is the VEX statement's and stamps `compliance: vex-statement`, and one edge carries one relationship. |
+
+#### Implementation
+
+- `ComplianceVulnerabilityRating` in `tap_plugin/compliance_core/models/compliance_vulnerability_rating.py`, entity type `compliance_core__compliance_vulnerability_rating`, `NATURAL_KEY = ("source", "source_key")`, `CREATE_REQUIRED = ["name", "state", "issuer", "rating"]`, `OUTBOUND_EDGES` for the edge.
+- `compliance_vulnerability.INBOUND_EDGES` admits `RATES_COMPLIANCE_VULNERABILITY`.
+- An edge definition, a manifest entry, the `vulnerability-rating` icon, and migration `0003_vulnerability_rating`, which depends on `tap_grid 0004_batch_version_3` (present from tap v0.7.1, the plugin's floor).
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-vulnerability-rating-1 | The Node Exists With A Key And A Dimension | Implemented | The entity type is `compliance_core__compliance_vulnerability_rating`, it keys on `("source", "source_key")`, and a new rating carries `compliance: vulnerability-rating`. | `tests/test_vulnerability_rating.py::TestNode::test_type_key_and_dimension` |
+| req-compliance-core-vulnerability-rating-2 | Declared, Not Defaulted; Null Is Unobserved | Implemented | A rating without `name`, `state`, `issuer` or `rating` is refused; `scale` and the CVSS group a producer did not write are `null`. | Authorizes the model's `# noqa: DJ001  (req-compliance-core-vulnerability-rating-2)`. `::TestNode::test_name_state_issuer_and_rating_are_required`, `::test_an_unwritten_field_is_unobserved` |
+| req-compliance-core-vulnerability-rating-3 | The Rating Is Kept Verbatim | Implemented | Any non-empty string up to the length limit is accepted and kept as written for `rating`, case and spelling untouched; an empty string or a non-string is refused, as is an empty `issuer` or `scale` and a score outside 0 to 10 or not a number. | `::TestNode::test_the_rating_is_kept_verbatim`, `::test_an_empty_or_wrong_typed_value_is_refused` |
+| req-compliance-core-vulnerability-rating-4 | The Issuer's CVSS Stays With The Issuer | Implemented | An issuer's CVSS group is held on its rating, and writing a rating changes nothing on the vulnerability's own CVSS group. | `::TestNode::test_an_issuers_cvss_group_is_held_beside_its_rating`, `::TestEdge::test_a_rating_leaves_the_vulnerabilitys_cvss_alone` |
+| req-compliance-core-vulnerability-rating-5 | State Has Two Values; Withdrawal Is The Same Node | Implemented | `state` accepts `current` and `withdrawn` and refuses anything else, null included; re-sending a rating under its key, withdrawn, updates the one node. | Through `grift_import`. `::TestNode::test_state_outside_the_two_is_refused`, `::test_withdrawal_is_one_node_under_its_key` |
+| req-compliance-core-vulnerability-rating-6 | One Rating Per Producer And Key | Implemented | Two issuers rating one CVE are two nodes, each keeping its own words; the issuer changing its rating updates its one node under its key. | `::TestNode::test_two_issuers_rating_one_cve_are_two_nodes`, `::test_a_rerating_replaces_the_rating_under_its_key` |
+| req-compliance-core-vulnerability-rating-7 | The Edge | Implemented | `RATES_COMPLIANCE_VULNERABILITY` connects a rating to a vulnerability and carries `compliance: vulnerability-rating`; it is a plain reference and not containment; a vulnerability as its source, or a VEX statement as its source, is refused. | `::TestEdge` |
+| req-compliance-core-vulnerability-rating-8 | One Vulnerability Per Rating | Deferred | A producer writes exactly one `RATES_COMPLIANCE_VULNERABILITY` per rating. | Producer's rule: edge definitions carry no cardinality, as for `req-compliance-core-vex-statement-8`. |
 
 ### Naming Discipline
 ----
