@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.5](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.4...v0.9.5) (2026-12-11)
+
+
+### Features
+
+* an issuer's own vulnerability rating, one node per issuer ([f261b32](https://github.com/unified-systems-com/compliance-core-tap/commit/f261b32eaac4af1d8522048782d69bd8a49c8f6b))
+* an issuer's own vulnerability rating, one node per issuer ([65b8186](https://github.com/unified-systems-com/compliance-core-tap/commit/65b818677f26183e78aff8b23071ce9855bb94af))
+
+
+### Bug Fixes
+
+* store the issuer's rating values unbounded ([48a1823](https://github.com/unified-systems-com/compliance-core-tap/commit/48a1823a8dc4cd1a386bd14364c91f89b55fc131))
+
+
+### Documentation
+
+* **vex:** a source with no statement id keys on the claim ([e48942d](https://github.com/unified-systems-com/compliance-core-tap/commit/e48942dbdae575bbc23c413f6e21c43f43e8be2f))
+* **vex:** a source with no statement id keys on the claim ([71cb7f0](https://github.com/unified-systems-com/compliance-core-tap/commit/71cb7f063aca54cd98ff818a2863ffda700e25eb))
+
 ## [0.9.4](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.3...v0.9.4) (2026-12-10)
 
 
