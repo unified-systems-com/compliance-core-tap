@@ -16,6 +16,14 @@ _DETECTION_TIME_SCHEMA: dict[str, Any] = {
     "pattern": r"^\d{4}-\d{2}-\d{2}T",
 }
 
+# Why a withdrawn finding left the open set. Open (Q4c): the conventions are WITHDRAWAL_REASON_CONVENTION, and a
+# producer's own reason is kept, never refused (req-compliance-core-finding-status).
+_WITHDRAWAL_REASON_SCHEMA: dict[str, Any] = {"type": ["string", "null"], "minLength": 1}
+
+#: The conventional withdrawal reasons. Nothing validates against them; a consumer that branches on the reason
+#: treats any other value as withdrawn for a reason it does not know.
+WITHDRAWAL_REASON_CONVENTION = ("not_returned", "target_not_returned", "ignored_at_source")
+
 
 class ComplianceFinding(BaseModel):
     """A finding is the bridge between an asset in the graph and a compliance requirement.
@@ -65,7 +73,8 @@ class ComplianceFinding(BaseModel):
     ENTITY_ICON: ClassVar[str] = "finding"
     DEFAULT_DIMENSIONS: ClassVar[dict[str, str]] = {"compliance": "finding"}
 
-    _STATUS_VALUES = ["open", "resolved"]
+    # `withdrawn`: left the open set without a fix, so neither open nor remediated (req-compliance-core-finding-status).
+    _STATUS_VALUES = ["open", "resolved", "withdrawn"]
 
     FIELD_CRUD_SCHEMA: ClassVar[dict[str, Any]] = {
         "source": {"type": "string", "maxLength": 64},
@@ -75,6 +84,7 @@ class ComplianceFinding(BaseModel):
         "description": {"type": "string"},
         "status": {"type": "string", "enum": _STATUS_VALUES},
         "first_detected_at": _DETECTION_TIME_SCHEMA,
+        "withdrawal_reason": _WITHDRAWAL_REASON_SCHEMA,
     }
 
     FIELD_VALIDATION_SCHEMA: ClassVar[dict[str, Any]] = {
@@ -91,6 +101,7 @@ class ComplianceFinding(BaseModel):
             "schema": {"type": "string", "enum": _STATUS_VALUES},
         },
         "first_detected_at": {"validation": "jsonschema", "schema": _DETECTION_TIME_SCHEMA},
+        "withdrawal_reason": {"validation": "jsonschema", "schema": _WITHDRAWAL_REASON_SCHEMA},
     }
     CREATE_REQUIRED: ClassVar[list[str]] = ["name"]
 
@@ -118,6 +129,15 @@ class ComplianceFinding(BaseModel):
         default=None,
         db_index=True,
         help_text="When the producer first detected the finding. Null = unobserved.",
+    )
+
+    #: Why a `withdrawn` finding left the open set, as its producer says; null while it is open or resolved.
+    #: Open, with WITHDRAWAL_REASON_CONVENTION as the convention (`req-compliance-core-finding-status`).
+    withdrawal_reason = models.TextField(  # noqa: DJ001  (req-compliance-core-finding-status-5: null = not withdrawn)
+        null=True,
+        blank=True,
+        default=None,
+        help_text="Why a withdrawn finding left the open set, as its producer says. Null unless withdrawn.",
     )
 
     class Meta(BaseModel.Meta):

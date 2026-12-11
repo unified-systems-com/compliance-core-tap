@@ -185,6 +185,7 @@ layer.
 | req-compliance-core-dimension-mapping-totals | [Dimension Mapping Totals](#dimension-mapping-totals) | Implemented | `dimension-mapping-totals`: one row of live totals (the plain-average coverage, the pooled counts) for a grouped summary Search, read from that Search's own inputs, so a card shows the figures with no second copy of the mapping. |
 | req-compliance-core-dimension-mapping-totals-set | [Dimension Mapping Totals Set](#dimension-mapping-totals-set) | Implemented | `dimension-mapping-totals-set`: one row per summary Search, each carrying its key, a label and the totals, so one stat-card panel shows several coverages side by side from one Search. |
 | req-compliance-core-finding-detection | [Finding Detection Time](#finding-detection-time) | Implemented | `compliance_finding.first_detected_at`: when the producer first detected the finding; null until a source says; not identity. |
+| req-compliance-core-finding-status | [Finding Status](#finding-status) | Implemented | `compliance_finding.status` is `open`, `resolved` or `withdrawn`; `withdrawn` is a finding that left the open set without a fix, and no consumer may report it as remediated. `withdrawal_reason` says why, as an open string with three conventional values. |
 | req-compliance-core-exception | [Exception Modeling](#exception-modeling) | Implemented | `compliance_exception` gains `kind`, `justification`, `approver`, `granted_at`, `review_by`, `expires_at` and `verify_within_hours`, and declares its instances as contained. |
 | req-compliance-core-exception-instance | [Exception Instance Modeling](#exception-instance-modeling) | Implemented | `compliance_exception_instance`: one exception's application to one vulnerability within one declared scope; carries the last check's `outcome` and `verified_at`. |
 | req-compliance-core-exception-edges | [Exception Edges](#exception-edges) | In Development | `GRANTS_COMPLIANCE_EXCEPTION_INSTANCE` (containment), `EXEMPTS_COMPLIANCE_VULNERABILITY`, `SCOPED_TO_COMPLIANCE_EXCEPTION_TARGET`; `COVERS_COMPLIANCE_FINDING` moves to the instance; `CITES_COMPLIANCE_EVIDENCE` accepts an instance. |
@@ -940,6 +941,44 @@ Existing findings carry `null` until their producer next writes one. There is no
 | req-compliance-core-finding-detection-4 | Not Identity | Implemented | A finding re-sent with a different `first_detected_at` is the same node, with the new value. | `::test_it_is_not_part_of_the_identity` |
 | req-compliance-core-finding-detection-6 | A Replaced Value Stays In History | Implemented | After a producer moves or clears `first_detected_at`, every earlier value is still on record in the finding's history. | `::test_a_replaced_value_stays_in_the_findings_history`. The field is mutable by design; this is what makes a bad write recoverable. |
 | req-compliance-core-finding-detection-5 | Resend Keeps It | Implemented | On a core with the keep-absent upsert, a finding re-sent without the field keeps its stored value; an explicit `null` clears it. An older core replaces the row. | `::test_a_resend_without_it_keeps_the_value` and `::test_an_explicit_null_clears_it`; pin platform behaviour, not enforced here. |
+
+### Finding Status
+----
+RID: `req-compliance-core-finding-status`
+
+Status: `Implemented`
+
+A finding's `status` says what the finding is now. It takes one of three values:
+
+| Value | Meaning |
+| --- | --- |
+| `open` | The producer still reports the finding. |
+| `resolved` | The producer reports the finding fixed: its own source says the thing was remediated. |
+| `withdrawn` | The finding left the open set without a fix. Either the producer no longer reports it after a read that would have returned it, or an operator set it aside at the source (Qualys's ignored or disabled). Nobody said it was remediated. |
+
+`withdrawn` exists because a producer that could only write `resolved` would make every consumer report a finding nobody fixed as remediated (George, Q48a; Q52 a, 2026-12-11; Issue# 136 - this repo). A consumer that reports dispositions keeps the two apart: a withdrawn finding is closed, not remediated. A consumer that counts open findings counts `status == "open"` only, which the Searches here already do (`req-compliance-core-searches-3`, `req-compliance-core-reach-4`), so a withdrawn finding drops out of every count.
+
+**Why it was withdrawn.** `withdrawal_reason` is a nullable string (at least one character) giving the producer's reason. A consumer that reports a disposition carries it, so a reader can tell a finding whose host left from one an operator set aside. It is open (Q4c): nothing validates the value against a list, a producer's own reason is kept, and a consumer that meets a value it does not know treats the finding as withdrawn for an unknown reason. The conventions, which a producer writes wherever one means the same:
+
+| Value | Meaning |
+| --- | --- |
+| `not_returned` | A read that would have returned the finding no longer did, while the place it was found was still returned (Qualys: the detection was absent from a complete read). |
+| `target_not_returned` | The read no longer returned the place the finding was found, so nothing on it is reported (Qualys: the host was absent from a complete read). |
+| `ignored_at_source` | An operator ignored or disabled the finding in the producer's own system (Qualys: `IS_IGNORED` or `IS_DISABLED`). |
+
+The producer writes a reason when it withdraws a finding and clears it to `null` when the finding goes back to `open` or becomes `resolved`. compliance_core does not tie the two fields together, so this is the producer's duty, as `first_detected_at` is.
+
+The value is the producer's to set and to change. A withdrawn finding the producer reports again goes back to `open`; one it reports fixed becomes `resolved`. The list stays closed because consumers branch on it: a fourth value would be read as one of these three by every consumer written before it, so it needs its own ruling and its own release, as this one had.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-finding-status-1 | Three Values | Implemented | A finding is written with `status` `open`, `resolved` or `withdrawn`, and an update moves it between any two of them. | `tests/test_finding_status.py::TestFindingStatus::test_each_status_is_accepted`, `::test_a_finding_moves_between_the_statuses` |
+| req-compliance-core-finding-status-2 | Nothing Else | Implemented | Any other value is refused. | `::test_another_value_is_refused` |
+| req-compliance-core-finding-status-4 | Reason Is Open | Implemented | `withdrawal_reason` accepts each conventional value, a producer's own value and `null`, and refuses an empty string or a non-string. | `tests/test_finding_status.py::TestWithdrawalReason` |
+| req-compliance-core-finding-status-5 | Reason Is Unobserved Until Written | Implemented | A finding written without `withdrawal_reason` stores `null`, and an explicit `null` clears it. | `::TestWithdrawalReason::test_unwritten_is_null_and_null_clears_it` |
+| req-compliance-core-finding-status-3 | Not Counted As Open | Implemented | A withdrawn finding is not counted or listed by the findings-reached Searches. | `tests/test_reach_searches.py::TestCount::test_closed_unconcerning_and_retired_edge_findings_are_not_counted` |
 
 ### Exception Modeling
 ----

@@ -83,6 +83,7 @@ class Graph:
             ("fB1", "carrierB", "open", ["V69"]),
             ("fMulti", "carrierB", "open", ["V4", "V9"]),
             ("fClosed", "carrierB", "resolved", ["V9"]),
+            ("fWithdrawn", "carrierB", "withdrawn", ["V9"]),
             ("fNoConcern", "carrierB", "open", []),
             ("fTomb", "carrierB", "open", ["V9"]),
             ("fC1", "carrierC", "open", ["V9"]),
@@ -155,11 +156,12 @@ class TestCount:
         assert count()[str(g.s1.pk)] == 5  # not 3 + 5: the shared findings count once
 
     @pytest.mark.spec("req-compliance-core-reach-4")
+    @pytest.mark.spec("req-compliance-core-finding-status-3")
     def test_closed_unconcerning_and_retired_edge_findings_are_not_counted(self) -> None:
         g = Graph()
         before = count()[str(g.s1.pk)]
         names = {r["finding_id"] for r in listing()}
-        for excluded in ("fClosed", "fNoConcern"):
+        for excluded in ("fClosed", "fWithdrawn", "fNoConcern"):
             assert str(g.f[excluded].pk) not in names
         assert str(g.f["fTomb"].pk) not in names  # its only carries edge is retired
         assert delete_edge_by_entity(str(g.carry["fB1"].entity_id), reason="operator").success
