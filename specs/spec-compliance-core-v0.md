@@ -1462,10 +1462,12 @@ A vulnerability rating is one issuer's own rating of one vulnerability, on the i
 | `source`, `source_key` | strings | Identity (`req-compliance-core-identity`). `source` is the producer's slug; `source_key` is the producer's own stable id for the rating, never the rating text, which is what changes. compliance_core never parses it. vuln_mosaic's convention: `cna:<CNA orgId>:<CVE id>` for a CNA's rating, `alas:<CVE id>` for Amazon Linux's. |
 | `name` | string, required | A label for reviewers. |
 | `state` | `current` or `withdrawn`, required | The rating's lifecycle, as for a VEX statement. `withdrawn` means the issuer no longer publishes it; the node is kept so history shows it. |
-| `issuer` | string, 1 to 255, required | Who issued the rating, as the source names it (a CNA's short name, "Amazon Linux"). |
-| `rating` | string, 1 to 128, required | The rating as the issuer wrote it. Open and verbatim. |
-| `scale` | string, 1 to 2048; null | The scale the rating is on, as the issuer names it: a CNA metric's `other.type`, usually the URL of its policy; Amazon Linux's FAQ. |
-| `cvss_score`, `cvss_vector`, `cvss_version` | number 0 to 10, strings; null | The issuer's own CVSS for this rating, when it publishes one. There is no `cvss_source`: the issuer is the source. |
+| `issuer` | text, non-empty, required | Who issued the rating, as the source names it (a CNA's short name, "Amazon Linux"). |
+| `rating` | text, non-empty, required | The rating as the issuer wrote it. Open and verbatim. |
+| `scale` | text, non-empty; null | The scale the rating is on, as the issuer names it: a CNA metric's `other.type`, usually the URL of its policy; Amazon Linux's FAQ. |
+| `cvss_score`, `cvss_vector`, `cvss_version` | number 0 to 10, text; null | The issuer's own CVSS for this rating, when it publishes one. There is no `cvss_source`: the issuer is the source. |
+
+**Unbounded.** Every value the issuer supplies (`issuer`, `rating`, `scale`, `cvss_vector`, `cvss_version`) and `source_key`, which carries them, is text with no length limit: no issuer documents one, and CVE JSON 5's `metrics.other.content` is free-form (George, Q91: no assumed vendor lengths). They take hash indexes, never btrees, whose entries are capped near 2704 bytes; the natural-key index is a hash on `source_key`, declared under core's own name.
 
 No event time (`NO_EVENT_TIME`): no source publishes a time for the rating itself yet. Default dimension: `compliance: vulnerability-rating`.
 
@@ -1477,7 +1479,7 @@ No event time (`NO_EVENT_TIME`): no source publishes a time for the rating itsel
 
 - `ComplianceVulnerabilityRating` in `tap_plugin/compliance_core/models/compliance_vulnerability_rating.py`, entity type `compliance_core__compliance_vulnerability_rating`, `NATURAL_KEY = ("source", "source_key")`, `CREATE_REQUIRED = ["name", "state", "issuer", "rating"]`, `OUTBOUND_EDGES` for the edge.
 - `compliance_vulnerability.INBOUND_EDGES` admits `RATES_COMPLIANCE_VULNERABILITY`.
-- An edge definition, a manifest entry, the `vulnerability-rating` icon, and migration `0003_vulnerability_rating`, which depends on `tap_grid 0004_batch_version_3` (present from tap v0.7.1, the plugin's floor).
+- An edge definition, a manifest entry, the `vulnerability-rating` icon, and migration `0003_vulnerability_rating` (hash indexes on `source_key`, `issuer` and `rating`), which depends on `tap_grid 0004_batch_version_3` (present from tap v0.7.1, the plugin's floor).
 
 #### Acceptance Criteria
 
@@ -1485,7 +1487,7 @@ No event time (`NO_EVENT_TIME`): no source publishes a time for the rating itsel
 | --- | --- | :---: | --- | --- |
 | req-compliance-core-vulnerability-rating-1 | The Node Exists With A Key And A Dimension | Implemented | The entity type is `compliance_core__compliance_vulnerability_rating`, it keys on `("source", "source_key")`, and a new rating carries `compliance: vulnerability-rating`. | `tests/test_vulnerability_rating.py::TestNode::test_type_key_and_dimension` |
 | req-compliance-core-vulnerability-rating-2 | Declared, Not Defaulted; Null Is Unobserved | Implemented | A rating without `name`, `state`, `issuer` or `rating` is refused; `scale` and the CVSS group a producer did not write are `null`. | Authorizes the model's `# noqa: DJ001  (req-compliance-core-vulnerability-rating-2)`. `::TestNode::test_name_state_issuer_and_rating_are_required`, `::test_an_unwritten_field_is_unobserved` |
-| req-compliance-core-vulnerability-rating-3 | The Rating Is Kept Verbatim | Implemented | Any non-empty string up to the length limit is accepted and kept as written for `rating`, case and spelling untouched; an empty string or a non-string is refused, as is an empty `issuer` or `scale` and a score outside 0 to 10 or not a number. | `::TestNode::test_the_rating_is_kept_verbatim`, `::test_an_empty_or_wrong_typed_value_is_refused` |
+| req-compliance-core-vulnerability-rating-3 | The Rating Is Kept Verbatim, Unbounded | Implemented | Any non-empty string is accepted and kept as written for `rating`, case and spelling untouched, with no length limit; 8 KB values of `rating`, `issuer`, `scale`, `source_key` and the CVSS text store and are found again under their key; an empty string or a non-string is refused, as is an empty `issuer` or `scale` and a score outside 0 to 10 or not a number. | Q91. `::TestNode::test_the_rating_is_kept_verbatim`, `::test_eight_kilobyte_issuer_values_store_and_are_found_again`, `::test_an_empty_or_wrong_typed_value_is_refused` |
 | req-compliance-core-vulnerability-rating-4 | The Issuer's CVSS Stays With The Issuer | Implemented | An issuer's CVSS group is held on its rating, and writing a rating changes nothing on the vulnerability's own CVSS group. | `::TestNode::test_an_issuers_cvss_group_is_held_beside_its_rating`, `::TestEdge::test_a_rating_leaves_the_vulnerabilitys_cvss_alone` |
 | req-compliance-core-vulnerability-rating-5 | State Has Two Values; Withdrawal Is The Same Node | Implemented | `state` accepts `current` and `withdrawn` and refuses anything else, null included; re-sending a rating under its key, withdrawn, updates the one node. | Through `grift_import`. `::TestNode::test_state_outside_the_two_is_refused`, `::test_withdrawal_is_one_node_under_its_key` |
 | req-compliance-core-vulnerability-rating-6 | One Rating Per Producer And Key | Implemented | Two issuers rating one CVE are two nodes, each keeping its own words; the issuer changing its rating updates its one node under its key. | `::TestNode::test_two_issuers_rating_one_cve_are_two_nodes`, `::test_a_rerating_replaces_the_rating_under_its_key` |
