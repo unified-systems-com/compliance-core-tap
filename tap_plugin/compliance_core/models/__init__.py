@@ -12,6 +12,7 @@ from tap_plugin.compliance_core.models.compliance_scanner import ComplianceScann
 from tap_plugin.compliance_core.models.compliance_search_snapshot import ComplianceSearchSnapshot
 from tap_plugin.compliance_core.models.compliance_vex_statement import ComplianceVexStatement
 from tap_plugin.compliance_core.models.compliance_vulnerability import ComplianceVulnerability
+from tap_plugin.compliance_core.models.compliance_vulnerability_rating import ComplianceVulnerabilityRating
 
 __all__ = [
     "ComplianceArtifact",
@@ -26,4 +27,5 @@ __all__ = [
     "ComplianceSearchSnapshot",
     "ComplianceVexStatement",
     "ComplianceVulnerability",
+    "ComplianceVulnerabilityRating",
 ]

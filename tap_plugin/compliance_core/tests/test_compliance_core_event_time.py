@@ -22,6 +22,7 @@ from tap_plugin.compliance_core.models import (
     ComplianceSearchSnapshot,
     ComplianceVexStatement,
     ComplianceVulnerability,
+    ComplianceVulnerabilityRating,
 )
 
 from tap_grid.event_time import NO_EVENT_TIME, Interval, Moment, declaration_problems, derive
@@ -40,6 +41,7 @@ DECLARED = {
     ComplianceScanner: NO_EVENT_TIME,
     ComplianceScanRun: NO_EVENT_TIME,
     ComplianceSearchSnapshot: NO_EVENT_TIME,
+    ComplianceVulnerabilityRating: NO_EVENT_TIME,
 }
 
 GRANTED = datetime(2026, 11, 2, 9, 30, tzinfo=UTC)
