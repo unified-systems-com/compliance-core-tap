@@ -6,6 +6,7 @@ apart from `resolved` so that no consumer reports it as remediated (Issue# 136 -
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -76,3 +77,31 @@ class TestWithdrawalReason:
         assert _reason(created.entity_id) == "target_not_returned"
         assert replace_node(created.entity_id, {**FINDING, "status": "open", "withdrawal_reason": None}).success
         assert _reason(created.entity_id) is None
+
+
+def _withdrawn_at(entity_id: Any) -> Any:
+    return get_model_class(FINDING_TYPE).objects.get(entity=Entity.objects.get(pk=entity_id)).withdrawn_at
+
+
+class TestWithdrawnAt:
+    @pytest.mark.spec("req-compliance-core-finding-status-6")
+    def test_a_date_time_is_kept(self) -> None:
+        result = create_node(FINDING_TYPE, {**FINDING, "status": "withdrawn", "withdrawn_at": "2026-12-11T18:00:00+00:00"})
+        assert result.success, result.errors
+        assert _withdrawn_at(result.entity_id) == datetime(2026, 12, 11, 18, tzinfo=UTC)
+
+    @pytest.mark.spec("req-compliance-core-finding-status-6")
+    @pytest.mark.parametrize("value", ["2026-12-11", "yesterday", "", 3])
+    def test_a_value_that_is_not_a_date_time_is_refused(self, value: Any) -> None:
+        assert not create_node(FINDING_TYPE, {**FINDING, "status": "withdrawn", "withdrawn_at": value}).success
+
+    @pytest.mark.spec("req-compliance-core-finding-status-6")
+    def test_unwritten_is_null_and_null_clears_it(self) -> None:
+        created = create_node(FINDING_TYPE, {**FINDING, "status": "open"})
+        assert created.success, created.errors
+        assert _withdrawn_at(created.entity_id) is None
+        withdrawn = {**FINDING, "status": "withdrawn", "withdrawal_reason": "not_returned", "withdrawn_at": "2026-12-11T18:00:00Z"}
+        assert replace_node(created.entity_id, withdrawn).success
+        assert _withdrawn_at(created.entity_id) == datetime(2026, 12, 11, 18, tzinfo=UTC)
+        assert replace_node(created.entity_id, {**FINDING, "status": "open", "withdrawal_reason": None, "withdrawn_at": None}).success
+        assert _withdrawn_at(created.entity_id) is None

@@ -968,6 +968,8 @@ A finding's `status` says what the finding is now. It takes one of three values:
 
 The producer writes a reason when it withdraws a finding and clears it to `null` when the finding goes back to `open` or becomes `resolved`. compliance_core does not tie the two fields together, so this is the producer's duty, as `first_detected_at` is.
 
+**When it was withdrawn.** `withdrawn_at` is a nullable ISO date-time giving when the producer withdrew the finding (Qualys: the start of the run that withdrew it). A consumer that reports a disposition carries it beside the reason, so the date a reader sees is the producer's, not the time this grid wrote the finding (George, Q56 option i, 2026-12-12; Issue# 139 - this repo). Like `first_detected_at` it is checked as a date-time with a time part, `null` is unobserved, and it is never defaulted to a write time. The producer writes it with the reason and clears it to `null` with the reason.
+
 The value is the producer's to set and to change. A withdrawn finding the producer reports again goes back to `open`; one it reports fixed becomes `resolved`. The list stays closed because consumers branch on it: a fourth value would be read as one of these three by every consumer written before it, so it needs its own ruling and its own release, as this one had.
 
 #### Acceptance Criteria
@@ -978,6 +980,7 @@ The value is the producer's to set and to change. A withdrawn finding the produc
 | req-compliance-core-finding-status-2 | Nothing Else | Implemented | Any other value is refused. | `::test_another_value_is_refused` |
 | req-compliance-core-finding-status-4 | Reason Is Open | Implemented | `withdrawal_reason` accepts each conventional value, a producer's own value and `null`, and refuses an empty string or a non-string. | `tests/test_finding_status.py::TestWithdrawalReason` |
 | req-compliance-core-finding-status-5 | Reason Is Unobserved Until Written | Implemented | A finding written without `withdrawal_reason` stores `null`, and an explicit `null` clears it. | `::TestWithdrawalReason::test_unwritten_is_null_and_null_clears_it` |
+| req-compliance-core-finding-status-6 | When It Was Withdrawn | Implemented | `withdrawn_at` accepts an ISO date-time or `null` and refuses anything else, a bare date included; a finding written without it stores `null`, and an explicit `null` clears it. | `tests/test_finding_status.py::TestWithdrawnAt` |
 | req-compliance-core-finding-status-3 | Not Counted As Open | Implemented | A withdrawn finding is not counted or listed by the findings-reached Searches. | `tests/test_reach_searches.py::TestCount::test_closed_unconcerning_and_retired_edge_findings_are_not_counted` |
 
 ### Exception Modeling

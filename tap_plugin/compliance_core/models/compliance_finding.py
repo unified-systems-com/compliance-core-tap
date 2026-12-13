@@ -85,6 +85,7 @@ class ComplianceFinding(BaseModel):
         "status": {"type": "string", "enum": _STATUS_VALUES},
         "first_detected_at": _DETECTION_TIME_SCHEMA,
         "withdrawal_reason": _WITHDRAWAL_REASON_SCHEMA,
+        "withdrawn_at": _DETECTION_TIME_SCHEMA,
     }
 
     FIELD_VALIDATION_SCHEMA: ClassVar[dict[str, Any]] = {
@@ -102,6 +103,7 @@ class ComplianceFinding(BaseModel):
         },
         "first_detected_at": {"validation": "jsonschema", "schema": _DETECTION_TIME_SCHEMA},
         "withdrawal_reason": {"validation": "jsonschema", "schema": _WITHDRAWAL_REASON_SCHEMA},
+        "withdrawn_at": {"validation": "jsonschema", "schema": _DETECTION_TIME_SCHEMA},
     }
     CREATE_REQUIRED: ClassVar[list[str]] = ["name"]
 
@@ -138,6 +140,15 @@ class ComplianceFinding(BaseModel):
         blank=True,
         default=None,
         help_text="Why a withdrawn finding left the open set, as its producer says. Null unless withdrawn.",
+    )
+    #: When the finding was withdrawn, as its producer says (Qualys: the start of the run that withdrew it); null while
+    #: it is open or resolved, and null when the producer did not say. Never defaulted to the time this grid wrote it
+    #: (`req-compliance-core-finding-status`).
+    withdrawn_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text="When the finding was withdrawn, as its producer says. Null unless withdrawn, or unobserved.",
     )
 
     class Meta(BaseModel.Meta):
