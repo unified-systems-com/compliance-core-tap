@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.8](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.7...v0.9.8) (2026-12-16)
+
+
+### Bug Fixes
+
+* raise the tap floor to v0.8.0 (tap[#1760](https://github.com/unified-systems-com/compliance-core-tap/issues/1760)) ([94fcc10](https://github.com/unified-systems-com/compliance-core-tap/commit/94fcc10897976f07d18bafe3a5b871de0d7158a7))
+* raise the tap floor to v0.8.0 (tap[#1760](https://github.com/unified-systems-com/compliance-core-tap/issues/1760)) ([bbdf65a](https://github.com/unified-systems-com/compliance-core-tap/commit/bbdf65a24a8cc980cdc7d5c405ed3ae6fb60cd02))
+
 ## [0.9.7](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.6...v0.9.7) (2026-12-13)
 
 
