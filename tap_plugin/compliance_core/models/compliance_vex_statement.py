@@ -35,6 +35,12 @@ _FIELD_SCHEMAS: dict[str, Any] = {
     "author": {"type": ["string", "null"], "maxLength": 512},
     "stated_at": INSTANT_SCHEMA,
     "revised_at": INSTANT_SCHEMA,
+    # One entry per binary package: unique, non-empty names, and nothing but names (no architecture).
+    "binary_packages": {
+        "type": ["array", "null"],
+        "items": {"type": "string", "minLength": 1},
+        "uniqueItems": True,
+    },
 }
 
 
@@ -152,6 +158,14 @@ class ComplianceVexStatement(BaseModel):
     )
     revised_at = models.DateTimeField(
         null=True, blank=True, default=None, help_text="When the producer says the statement was last changed."
+    )
+    binary_packages = models.JSONField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text="When the product is a source package, the names of the binary packages the producer's source "
+        "lists with it for this statement, one per package, as written. Null = the source pairs none with it "
+        "(unobserved); [] = it states the product alone.",
     )
 
     class Meta(BaseModel.Meta):
