@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.9.8" # x-release-please-version
+plugin_version = "0.9.9" # x-release-please-version
 requires_tap = ">=0.8.0"  # the fleet floor (tap#1760): the boot-record identity block (tap#1759) and the run report (tap#1447); 0001_baseline still depends on tap_grid 0001_baseline (core v0.6.0 migration reset, tap#1397)
 slug = "compliance_core"
 name = "TAP Compliance Core"
@@ -65,7 +65,7 @@ exceptions-due-review = "tap_plugin.compliance_core.searches.exception_coverage.
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "fa544c805fe9bb777b90d0774f3d302b09b0855d57fd818b038ae5e270b13001"
+sha256 = "88a0f85755db3e1547f0024f5cbedc1443dd4fd429633bed7273b10a16bdb6dc"
 
 [grift]
 dimension = "grift/dimension.grift.json"

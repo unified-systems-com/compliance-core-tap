@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.9](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.8...v0.9.9) (2026-12-17)
+
+
+### Features
+
+* a VEX statement can carry the binary package names its source lists (binary_packages) ([b6f49db](https://github.com/unified-systems-com/compliance-core-tap/commit/b6f49dba0030b9ab32eca3995bfa025861ae6c43))
+* a VEX statement can carry the binary package names its source lists (binary_packages) ([c176686](https://github.com/unified-systems-com/compliance-core-tap/commit/c176686e063950c7b787e98fec8a5ef156a9b269))
+
 ## [0.9.8](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.7...v0.9.8) (2026-12-16)
 
 
