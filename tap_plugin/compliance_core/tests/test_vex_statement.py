@@ -43,7 +43,16 @@ STATEMENT_PAYLOAD: dict[str, Any] = {
     "status": "not_affected",
     "justification": "vulnerable_code_not_in_execute_path",
 }
-NULLABLE = ("justification", "status_notes", "impact_statement", "action_statement", "author", "stated_at", "revised_at")
+NULLABLE = (
+    "justification",
+    "status_notes",
+    "impact_statement",
+    "action_statement",
+    "author",
+    "stated_at",
+    "revised_at",
+    "binary_packages",
+)
 
 
 def _node(type_slug: str, payload: dict[str, Any]) -> Entity:
@@ -226,3 +235,33 @@ class TestEdges:
         """req-compliance-core-vex-statement-7: no approver, review date or expiry on a claim."""
         fields = {f.name for f in get_model_class(STATEMENT)._meta.concrete_fields}
         assert not fields & {"approver", "review_by", "expires_at", "granted_at", "kind"}
+
+
+@pytest.mark.django_db
+@pytest.mark.spec("req-compliance-core-vex-statement-12")
+class TestBinaryPackages:
+    """The binary package names a producer's source lists with a source-package product, kept as written."""
+
+    @pytest.mark.parametrize("names", [["widget", "widget-tools", "widget-headers"], ["kernel-tools"], [], None])
+    def test_a_list_of_names_or_null_is_kept_as_written(self, names: Any) -> None:
+        row = _row(_node(STATEMENT, {**STATEMENT_PAYLOAD, "binary_packages": names}))
+        assert row.binary_packages == names
+
+    @pytest.mark.parametrize(
+        "bad",
+        ["widget-tools", {"widget-tools": "x86_64"}, [""], [3], [None], [["widget-tools"]], ["widget", "widget"]],
+    )
+    def test_anything_but_unique_non_empty_names_is_refused(self, bad: Any) -> None:
+        assert not _ok({**STATEMENT_PAYLOAD, "binary_packages": bad})
+
+    def test_unwritten_is_null(self) -> None:
+        assert _row(_node(STATEMENT, STATEMENT_PAYLOAD)).binary_packages is None
+
+    def test_a_resent_list_replaces_the_held_one_and_null_clears_it(self) -> None:
+        """Through GRIFT, as a producer re-sends a statement: never merged with what the grid held."""
+        for names in (["widget", "widget-tools", "widget-headers"], ["widget-tools"], None):
+            result = grift_import(_doc({**STATEMENT_PAYLOAD, "binary_packages": names}))
+            assert result.success, result.errors
+            rows = get_model_class(STATEMENT).objects.live()
+            assert rows.count() == 1
+            assert rows.get().binary_packages == names
