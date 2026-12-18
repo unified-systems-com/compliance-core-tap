@@ -1,0 +1,1222 @@
+{
+  "metadata": {
+    "grift_version": "1",
+    "spine_version": 2,
+    "type_versions": {
+      "USES_PANEL": 1,
+      "USES_SEARCH": 1,
+      "batch": 2,
+      "page": 1,
+      "panel": 1,
+      "search": 1
+    }
+  },
+  "_reserved": {},
+  "batches": [
+    {
+      "batch_entity": {
+        "entity_id": "01a28a28-cebd-7493-b2be-b54bf7981de4",
+        "entity_type": "batch",
+        "name": "compliance-core exception pages v0.1.0",
+        "dimensions": {}
+      },
+      "batch_node": {
+        "source": "tap_plugin.compliance_core.grift.exception-pages",
+        "name": "compliance-core exception pages v0.1.0",
+        "description": "The exception register at /compliance/exceptions and the exception profile at /compliance/exception: two pages, seven panels and the seven Searches that feed them, all read through the exception-register and exception-profile runners."
+      },
+      "nodes": [
+        {
+          "entity": {
+            "entity_id": "01a28a28-cf0f-78c9-8074-3f8113e6f54f",
+            "entity_type": "search",
+            "name": "compliance — exceptions by kind",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exceptions by kind",
+            "description": "The register counted by kind: one row per kind in the vocabulary, then the exceptions that state none.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-register"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "default": "counts_kind",
+                  "description": "Fixed: the count by kind."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-cf5c-7b41-b4a7-f5ecee5a8157",
+            "entity_type": "search",
+            "name": "compliance — exceptions by status",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exceptions by status",
+            "description": "The register counted by effective status: the status the dates support now, not the stored one alone.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-register"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "default": "counts_status",
+                  "description": "Fixed: the count by effective status."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-cfaa-731e-9ec3-87dbe38ad997",
+            "entity_type": "search",
+            "name": "compliance — exceptions needing a look",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exceptions needing a look",
+            "description": "Active exceptions whose review falls due within the window, and exceptions with an instance the last check showed false.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-register"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "default": "counts_attention",
+                  "description": "Fixed: the two attention counts."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                },
+                "review_window_days": {
+                  "type": "integer",
+                  "default": 30,
+                  "minimum": 1,
+                  "description": "How many days ahead a review counts as due. 30 by the owner's ruling of 2026-12-18."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-cff7-7c70-9024-f857f94bc307",
+            "entity_type": "search",
+            "name": "compliance — exception register",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exception register",
+            "description": "Every live exception, one row each, with its effective status, its dates, what it covers and how its instances last checked.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-register"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "default": "rows",
+                  "description": "Fixed: one row per exception."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "default": 1000,
+                  "minimum": 1,
+                  "maximum": 5000,
+                  "description": "The most rows returned; the runner's own ceiling is 5000."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d045-79aa-a988-d266e2c0e641",
+            "entity_type": "panel",
+            "name": "By Kind",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "By Kind",
+            "slug": "compliance-exceptions-by-kind",
+            "description": "How many exceptions there are of each kind. A kind says why the finding is not being fixed.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "editor_view": "",
+            "config": {
+              "title_field": "label",
+              "value_field": "value",
+              "value_formatter": "integer",
+              "zero_tone": "muted",
+              "hide_header": false,
+              "max_cards": 12,
+              "empty_text": "The search returned no kinds."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d0e0-78c1-bbff-e155f014df82",
+            "entity_type": "panel",
+            "name": "By Status",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "By Status",
+            "slug": "compliance-exceptions-by-status",
+            "description": "How many exceptions are in each status as of now, worked out from their dates and not from the stored status alone.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "editor_view": "",
+            "config": {
+              "title_field": "label",
+              "value_field": "value",
+              "value_formatter": "integer",
+              "zero_tone": "muted",
+              "hide_header": false,
+              "max_cards": 12,
+              "tone": {
+                "field": "key",
+                "map": {
+                  "active": "good",
+                  "expired": "warn",
+                  "revoked": "muted",
+                  "not-granted": "muted"
+                },
+                "default": "neutral"
+              },
+              "empty_text": "The search returned no statuses."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d17f-7a1e-af09-41fae8f044d6",
+            "entity_type": "panel",
+            "name": "Needs A Look",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Needs A Look",
+            "slug": "compliance-exceptions-attention",
+            "description": "Active exceptions with a review due soon, and exceptions with an instance the last check showed false.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "editor_view": "",
+            "config": {
+              "title_field": "label",
+              "value_field": "value",
+              "value_formatter": "integer",
+              "zero_tone": "muted",
+              "hide_header": false,
+              "max_cards": 12,
+              "tone": {
+                "field": "key",
+                "map": {
+                  "review-due": "warn",
+                  "falsified": "bad"
+                },
+                "default": "neutral"
+              },
+              "lines": [
+                {
+                  "field": "detail"
+                }
+              ],
+              "empty_text": "The search returned no counts."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d239-77e2-9a3f-fa7be77f2127",
+            "entity_type": "panel",
+            "name": "Exception Register",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Exception Register",
+            "slug": "compliance-exceptions-register",
+            "description": "Every exception on the grid. Status is worked out from the dates as of now; where the stored status says otherwise, both are shown. Findings covered counts open findings the coverage rule accepts today: an active, unexpired exception whose instance held on a check inside its window. Held, falsified and never checked count the exception's instances by their last check.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "quick_filter": true,
+              "default_page_size": 50,
+              "initial_sort": [
+                {
+                  "field": "review_by",
+                  "dir": "asc"
+                }
+              ],
+              "row_url_template": "/compliance/exception?exception_id={entity_id}",
+              "columns": [
+                {
+                  "field": "kind",
+                  "title": "Kind",
+                  "width": 170,
+                  "empty_text": "not stated"
+                },
+                {
+                  "field": "name",
+                  "title": "Name",
+                  "widthGrow": 2,
+                  "formatter": "link",
+                  "formatter_params": {
+                    "href_template": "/compliance/exception?exception_id={data.entity_id}",
+                    "external": false
+                  }
+                },
+                {
+                  "field": "source_key",
+                  "title": "Source key",
+                  "width": 150,
+                  "empty_text": "none"
+                },
+                {
+                  "field": "status_shown",
+                  "title": "Status",
+                  "width": 190,
+                  "formatter": "toneBadge",
+                  "formatter_params": {
+                    "tones": {
+                      "active": "good",
+                      "active (stored expired)": "good",
+                      "active (stored revoked)": "good",
+                      "expired": "warn",
+                      "expired (stored active)": "bad",
+                      "expired (stored revoked)": "warn",
+                      "revoked": "muted",
+                      "revoked (stored active)": "bad",
+                      "revoked (stored expired)": "muted",
+                      "not-granted": "muted",
+                      "not-granted (stored active)": "bad",
+                      "not-granted (stored expired)": "muted",
+                      "not-granted (stored revoked)": "muted"
+                    }
+                  }
+                },
+                {
+                  "field": "approver",
+                  "title": "Approver",
+                  "width": 150,
+                  "empty_text": "not recorded"
+                },
+                {
+                  "field": "granted_at",
+                  "title": "Granted",
+                  "width": 170,
+                  "formatter": "datetime",
+                  "empty_text": "not recorded"
+                },
+                {
+                  "field": "review_by",
+                  "title": "Review by",
+                  "width": 170,
+                  "formatter": "datetime",
+                  "empty_text": "no review date"
+                },
+                {
+                  "field": "expires_at",
+                  "title": "Expires",
+                  "width": 170,
+                  "formatter": "datetime",
+                  "empty_text": "no expiry"
+                },
+                {
+                  "field": "days_left",
+                  "title": "Days left",
+                  "align": "right",
+                  "width": 110,
+                  "empty_text": "no expiry"
+                },
+                {
+                  "field": "findings_covered",
+                  "title": "Findings covered",
+                  "align": "right",
+                  "width": 140
+                },
+                {
+                  "field": "instances_held",
+                  "title": "Held",
+                  "align": "right",
+                  "width": 110
+                },
+                {
+                  "field": "instances_falsified",
+                  "title": "Falsified",
+                  "align": "right",
+                  "width": 110
+                },
+                {
+                  "field": "instances_never_checked",
+                  "title": "Never checked",
+                  "align": "right",
+                  "width": 130
+                },
+                {
+                  "field": "last_verified",
+                  "title": "Last verified",
+                  "width": 170,
+                  "formatter": "datetime",
+                  "empty_text": "never checked"
+                },
+                {
+                  "field": "source",
+                  "title": "Source",
+                  "width": 140,
+                  "empty_text": "none"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d2d5-7a5e-b822-d5e289942c57",
+            "entity_type": "page",
+            "name": "Exceptions",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Exceptions",
+            "slug": "/compliance/exceptions",
+            "description": "The exception register: every formal decision not to fix a finding, its status, its dates, what it covers and whether its last check held.",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "12fr",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exceptions-about",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-2": {
+                  "width": "4fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exceptions-by-kind",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-3": {
+                  "width": "4fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exceptions-by-status",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-4": {
+                  "width": "4fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exceptions-attention",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-5": {
+                  "width": "12fr",
+                  "band": 3,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exceptions-register",
+                      "height": "auto"
+                    }
+                  }
+                }
+              }
+            },
+            "nav_weight": 60
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d471-7f0d-8409-9e12a5a5e285",
+            "entity_type": "search",
+            "name": "compliance — exception header",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exception header",
+            "description": "One exception's own fields, with its effective status and its counts.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "exception_id": {
+                  "type": "string",
+                  "description": "The entity id of the exception this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "header",
+                  "description": "Fixed: the exception's fields."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d4c7-71a3-bdb6-3a63986679a6",
+            "entity_type": "search",
+            "name": "compliance — exception instances",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exception instances",
+            "description": "The instances one exception grants: the vulnerability each exempts, its scope and its last check.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "exception_id": {
+                  "type": "string",
+                  "description": "The entity id of the exception this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "instances",
+                  "description": "Fixed: the instances."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d51f-740b-b7f0-2c70977b042a",
+            "entity_type": "search",
+            "name": "compliance — exception findings",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — exception findings",
+            "description": "The findings one exception's instances point at, and whether the coverage rule accepts each today.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.exception_register:exception-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "exception_id": {
+                  "type": "string",
+                  "description": "The entity id of the exception this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "findings",
+                  "description": "Fixed: the findings."
+                },
+                "as_of": {
+                  "type": "string",
+                  "description": "The instant the register is read at, as an ISO date-time with a UTC offset. Absent: now."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d570-7bdb-8016-40da9a1be6bc",
+            "entity_type": "panel",
+            "name": "Exception",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Exception",
+            "slug": "compliance-exception-header",
+            "description": "The decision itself: what kind it is, who approved it, when it was granted, when it is reviewed and when it ends. Status is worked out from the dates as of now.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "editor_view": "",
+            "config": {
+              "title_field": "name",
+              "title_style": "bold",
+              "value_field": "status_shown",
+              "layout": "figure_right",
+              "tone": {
+                "field": "status",
+                "map": {
+                  "active": "good",
+                  "expired": "warn",
+                  "revoked": "muted",
+                  "not-granted": "muted"
+                },
+                "default": "neutral"
+              },
+              "lines": [
+                {
+                  "label": "Kind",
+                  "field": "kind",
+                  "empty_text": "not stated"
+                },
+                {
+                  "label": "Justification",
+                  "field": "justification",
+                  "empty_text": "none stated"
+                },
+                {
+                  "label": "Rationale",
+                  "field": "description",
+                  "formatter": "longtext",
+                  "label_placement": "above",
+                  "empty_text": "none recorded"
+                },
+                {
+                  "label": "Approver",
+                  "field": "approver",
+                  "empty_text": "not recorded"
+                },
+                {
+                  "label": "Granted",
+                  "field": "granted_at",
+                  "formatter": "datetime",
+                  "empty_text": "not recorded"
+                },
+                {
+                  "label": "Review by",
+                  "field": "review_by",
+                  "formatter": "datetime",
+                  "empty_text": "no review date"
+                },
+                {
+                  "label": "Expires",
+                  "field": "expires_at",
+                  "formatter": "datetime",
+                  "empty_text": "no expiry"
+                },
+                {
+                  "label": "Days left",
+                  "field": "days_left",
+                  "formatter": "integer",
+                  "empty_text": "no expiry"
+                },
+                {
+                  "label": "A check stays good for (hours)",
+                  "field": "verify_within_hours",
+                  "formatter": "integer",
+                  "empty_text": "no window: no check ever counts"
+                },
+                {
+                  "label": "Open findings covered",
+                  "field": "findings_covered",
+                  "formatter": "integer"
+                },
+                {
+                  "label": "Source",
+                  "field": "source",
+                  "empty_text": "none"
+                },
+                {
+                  "label": "Source key",
+                  "field": "source_key",
+                  "empty_text": "none"
+                }
+              ],
+              "null_text": "not stated",
+              "empty_text": "No exception has this id. The register at /compliance/exceptions lists them all.",
+              "hide_header": true,
+              "max_cards": 1
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d615-7471-a7c2-72292a9078a8",
+            "entity_type": "panel",
+            "name": "Instances",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Instances",
+            "slug": "compliance-exception-instances",
+            "description": "Each place the exception applies: one vulnerability in one scope. Outcome is the last check's result: held means the check could not show the exception false, falsified means it did, never checked means nobody has looked. A check counts only while it is inside the exception's window.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "initial_sort": [
+                {
+                  "field": "verified_at",
+                  "dir": "desc"
+                }
+              ],
+              "columns": [
+                {
+                  "field": "vulnerability",
+                  "title": "Vulnerability",
+                  "width": 190,
+                  "empty_text": "not exactly one"
+                },
+                {
+                  "field": "scope",
+                  "title": "Scope",
+                  "widthGrow": 2,
+                  "wrap": true,
+                  "empty_text": "no live anchor"
+                },
+                {
+                  "field": "outcome",
+                  "title": "Outcome",
+                  "width": 150,
+                  "formatter": "toneBadge",
+                  "formatter_params": {
+                    "tones": {
+                      "held": "good",
+                      "falsified": "bad",
+                      "never checked": "muted"
+                    }
+                  }
+                },
+                {
+                  "field": "verified_at",
+                  "title": "Last verified",
+                  "width": 170,
+                  "formatter": "datetime",
+                  "empty_text": "never checked"
+                },
+                {
+                  "field": "fresh_shown",
+                  "title": "Inside window",
+                  "width": 130,
+                  "formatter": "toneBadge",
+                  "formatter_params": {
+                    "tones": {
+                      "yes": "good",
+                      "no": "warn"
+                    }
+                  }
+                },
+                {
+                  "field": "detail",
+                  "title": "Detail",
+                  "widthGrow": 3,
+                  "wrap": true,
+                  "empty_text": "none recorded"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d6bb-7459-9e92-11b1dedf72c8",
+            "entity_type": "panel",
+            "name": "Findings",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Findings",
+            "slug": "compliance-exception-findings",
+            "description": "Every finding an instance of this exception points at. Covered says whether the coverage rule accepts it today, and Reason names the first condition that fails when it does not. A finding that is no longer open is listed and not judged.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "initial_sort": [
+                {
+                  "field": "name",
+                  "dir": "asc"
+                }
+              ],
+              "columns": [
+                {
+                  "field": "name",
+                  "title": "Finding",
+                  "widthGrow": 2
+                },
+                {
+                  "field": "finding_status",
+                  "title": "Finding status",
+                  "width": 150
+                },
+                {
+                  "field": "covered_shown",
+                  "title": "Covered",
+                  "width": 120,
+                  "formatter": "toneBadge",
+                  "formatter_params": {
+                    "tones": {
+                      "yes": "good",
+                      "no": "warn",
+                      "not judged": "muted"
+                    }
+                  }
+                },
+                {
+                  "field": "reason",
+                  "title": "Reason",
+                  "widthGrow": 3,
+                  "wrap": true
+                },
+                {
+                  "field": "instance",
+                  "title": "Instance",
+                  "widthGrow": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d75c-72f8-b240-a8bf51af85ef",
+            "entity_type": "page",
+            "name": "Exception",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Exception",
+            "slug": "/compliance/exception",
+            "description": "One exception in full: the decision, the places it applies with their last check, and the findings it points at.",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "12fr",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exception-about",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-2": {
+                  "width": "12fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exception-header",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-3": {
+                  "width": "12fr",
+                  "band": 3,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exception-instances",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-4": {
+                  "width": "12fr",
+                  "band": 4,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-exception-findings",
+                      "height": "auto"
+                    }
+                  }
+                }
+              }
+            },
+            "discoverable": false
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d8ea-77cd-bf26-497dad4b350a",
+            "entity_type": "panel",
+            "name": "About The Register",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "About The Register",
+            "slug": "compliance-exceptions-about",
+            "description": "How to read the exception register.",
+            "view": "tap_web/panels/text_panel.html",
+            "editor_view": "",
+            "config": {
+              "hide_header": true,
+              "text": "An exception is a recorded decision not to fix a finding, for a stated reason and for a limited time. This page lists every exception on the grid.\nStatus is worked out from each exception's dates as of now, so an exception past its expiry reads expired even if its stored status still says active; where the two differ, both are shown.\nAn exception applies through its instances: one vulnerability in one scope, each checked from time to time. Held means the last check could not show the exception false, falsified means it did, and never checked means nobody has looked. A finding counts as covered only while the exception is active and unexpired and its instance held on a check inside the exception's own window.\nEverything here is read from the grid when the page loads. If the register is empty, nothing has written an exception to this grid yet."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d995-7101-9d1d-f89d167add84",
+            "entity_type": "panel",
+            "name": "About This Page",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "About This Page",
+            "slug": "compliance-exception-about",
+            "description": "How to read one exception's page.",
+            "view": "tap_web/panels/text_panel.html",
+            "editor_view": "",
+            "config": {
+              "hide_header": true,
+              "text": "One exception in full: the decision, each place it applies with the result of its last check, and the findings it points at. All exceptions are listed in the register at /compliance/exceptions."
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "entity": {
+            "entity_id": "01a28a28-d092-7103-8e90-ca3d73808530",
+            "entity_type": "edge",
+            "name": "By Kind USES_SEARCH exceptions by kind",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d045-79aa-a988-d266e2c0e641",
+            "to_entity_id": "01a28a28-cf0f-78c9-8074-3f8113e6f54f",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d12f-78b4-9430-c65828ab946f",
+            "entity_type": "edge",
+            "name": "By Status USES_SEARCH exceptions by status",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d0e0-78c1-bbff-e155f014df82",
+            "to_entity_id": "01a28a28-cf5c-7b41-b4a7-f5ecee5a8157",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d1db-74d9-bdf2-919e37fd0da4",
+            "entity_type": "edge",
+            "name": "Needs A Look USES_SEARCH exceptions needing a look",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d17f-7a1e-af09-41fae8f044d6",
+            "to_entity_id": "01a28a28-cfaa-731e-9ec3-87dbe38ad997",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d288-7222-9a3a-698ca672cac0",
+            "entity_type": "edge",
+            "name": "Exception Register USES_SEARCH exception register",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d239-77e2-9a3f-fa7be77f2127",
+            "to_entity_id": "01a28a28-cff7-7c70-9024-f857f94bc307",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d326-7734-9918-4f09f0d133bc",
+            "entity_type": "edge",
+            "name": "Exceptions USES_PANEL compliance-exceptions-by-kind",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d2d5-7a5e-b822-d5e289942c57",
+            "to_entity_id": "01a28a28-d045-79aa-a988-d266e2c0e641",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exceptions-by-kind"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d377-7837-9825-ba2e4cde1dd7",
+            "entity_type": "edge",
+            "name": "Exceptions USES_PANEL compliance-exceptions-by-status",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d2d5-7a5e-b822-d5e289942c57",
+            "to_entity_id": "01a28a28-d0e0-78c1-bbff-e155f014df82",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exceptions-by-status"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d3cd-7e9a-b17a-02f1cd490803",
+            "entity_type": "edge",
+            "name": "Exceptions USES_PANEL compliance-exceptions-attention",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d2d5-7a5e-b822-d5e289942c57",
+            "to_entity_id": "01a28a28-d17f-7a1e-af09-41fae8f044d6",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exceptions-attention"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d41e-7602-94ff-14601bdcc799",
+            "entity_type": "edge",
+            "name": "Exceptions USES_PANEL compliance-exceptions-register",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d2d5-7a5e-b822-d5e289942c57",
+            "to_entity_id": "01a28a28-d239-77e2-9a3f-fa7be77f2127",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exceptions-register"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d5c4-7e5d-a185-f33369c65702",
+            "entity_type": "edge",
+            "name": "Exception USES_SEARCH exception header",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d570-7bdb-8016-40da9a1be6bc",
+            "to_entity_id": "01a28a28-d471-7f0d-8409-9e12a5a5e285",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d668-7bdd-a068-1c3b92d424f8",
+            "entity_type": "edge",
+            "name": "Instances USES_SEARCH exception instances",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d615-7471-a7c2-72292a9078a8",
+            "to_entity_id": "01a28a28-d4c7-71a3-bdb6-3a63986679a6",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d70e-774f-adf4-05500db96103",
+            "entity_type": "edge",
+            "name": "Findings USES_SEARCH exception findings",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d6bb-7459-9e92-11b1dedf72c8",
+            "to_entity_id": "01a28a28-d51f-740b-b7f0-2c70977b042a",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d7d0-7c08-b627-b88b222a45e7",
+            "entity_type": "edge",
+            "name": "Exception USES_PANEL compliance-exception-header",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d75c-72f8-b240-a8bf51af85ef",
+            "to_entity_id": "01a28a28-d570-7bdb-8016-40da9a1be6bc",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exception-header"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d841-78e4-a120-e4f13d081cf6",
+            "entity_type": "edge",
+            "name": "Exception USES_PANEL compliance-exception-instances",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d75c-72f8-b240-a8bf51af85ef",
+            "to_entity_id": "01a28a28-d615-7471-a7c2-72292a9078a8",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exception-instances"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d898-79fd-ac63-cdfa6020958e",
+            "entity_type": "edge",
+            "name": "Exception USES_PANEL compliance-exception-findings",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d75c-72f8-b240-a8bf51af85ef",
+            "to_entity_id": "01a28a28-d6bb-7459-9e92-11b1dedf72c8",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exception-findings"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a28-d940-72cf-a9a8-a16479c04ce1",
+            "entity_type": "edge",
+            "name": "Exceptions USES_PANEL compliance-exceptions-about",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d2d5-7a5e-b822-d5e289942c57",
+            "to_entity_id": "01a28a28-d8ea-77cd-bf26-497dad4b350a",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exceptions-about"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a28a38-1357-7080-b749-7b9b853d2498",
+            "entity_type": "edge",
+            "name": "Exception USES_PANEL compliance-exception-about",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a28a28-d75c-72f8-b240-a8bf51af85ef",
+            "to_entity_id": "01a28a28-d995-7101-9d1d-f89d167add84",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-exception-about"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
