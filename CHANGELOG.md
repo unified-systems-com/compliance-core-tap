@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.10](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.9...v0.9.10) (2026-12-18)
+
+
+### Features
+
+* an exception register and an exception profile page ([#150](https://github.com/unified-systems-com/compliance-core-tap/issues/150)) ([1c63057](https://github.com/unified-systems-com/compliance-core-tap/commit/1c6305750417d47b3486553da27648f5605d96da))
+
 ## [0.9.9](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.8...v0.9.9) (2026-12-17)
 
 
