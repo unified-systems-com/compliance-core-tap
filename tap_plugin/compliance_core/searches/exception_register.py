@@ -3,9 +3,11 @@
 
 Both read what the grid holds about exceptions and compute the rest when asked: nothing here is stored, and neither
 runner writes. They read under the rules Gryphon applies (``tap_grid.gryphon.read_scope``), so a tombstoned node or
-edge contributes nothing. Whether a finding is covered is not decided here: it is asked of ``coverage_rows``, the
-code behind ``finding-exception-coverage`` (``req-compliance-core-exception-coverage``) and the one place that rule
-lives, read in full so the runner's row ceiling never hides a finding. An input neither runner reads is refused by name.
+edge contributes nothing. Whether a finding is covered is not decided here: it is asked of ``coverage_verdicts``,
+the code behind ``finding-exception-coverage`` (``req-compliance-core-exception-coverage``) and the one place that
+rule lives. It is read in full, so the runner's row ceiling never hides a finding, and per instance, so an exception
+is credited with a finding exactly when one of its OWN instances covers it: two exceptions can cover one finding, and
+both then count it. An input neither runner reads is refused by name.
 
 **Effective status.** A stored ``status`` of ``active`` is a producer's claim, and the dates can contradict it. The
 status these runners report is worked out at ``as_of``, in this order: ``revoked`` when the stored status says so;
@@ -67,7 +69,8 @@ from .exception_coverage import (
     _fresh,
     _inputs,
     _pairs,
-    coverage_rows,
+    best_verdict,
+    coverage_verdicts,
 )
 
 REGISTER_VIEWS = ("rows", "counts_kind", "counts_status", "counts_attention")
@@ -164,25 +167,24 @@ def _bound_findings(instance_ids: list[str], *, db_alias: str, open_only: bool) 
     return bound
 
 
-def _coverage(as_of: datetime, *, db_alias: str) -> dict[str, dict[str, Any]]:
-    """finding -> its row from the coverage rule: every row, so none is lost to the runner's ceiling.
-
-    Asked of the rule's own code (``coverage_rows``), never recomputed here.
-    """
-    return {row["entity_id"]: row for row in coverage_rows(as_of, db_alias=db_alias)}
+def _own(verdicts: list[dict[str, Any]], instance_ids: set[str]) -> list[dict[str, Any]]:
+    """The rule's verdicts on one exception's own instances. Two exceptions can cover one finding, so whether THIS one
+    does is read from its instances, never from the single row the coverage runner reports per finding."""
+    return [verdict for verdict in verdicts if verdict["instance_id"] in instance_ids]
 
 
 def _register_row(
     exception: ComplianceException,
     instances: list[ComplianceExceptionInstance],
     bound: dict[str, set[str]],
-    coverage: dict[str, dict[str, Any]],
+    coverage: dict[str, list[dict[str, Any]]],
     as_of: datetime,
 ) -> dict[str, Any]:
     exception_id = str(exception.entity_id)
     status = effective_status(exception, as_of)
     findings = {finding for instance in instances for finding in bound.get(str(instance.entity_id), set())}
-    covered = {f for f in findings if coverage.get(f, {}).get("covered") and coverage[f].get("exception_id") == exception_id}
+    mine = {str(instance.entity_id) for instance in instances}
+    covered = {f for f in findings if any(verdict["covered"] for verdict in _own(coverage.get(f, []), mine))}
     checked = [instance.verified_at for instance in instances if instance.verified_at is not None]
     return {
         "entity_id": exception_id,
@@ -214,7 +216,7 @@ def _register_rows(as_of: datetime, *, db_alias: str, only: str | None = None) -
     by_exception = _instances_of([str(e.entity_id) for e in exceptions], db_alias=db_alias)
     instance_ids = sorted({str(i.entity_id) for instances in by_exception.values() for i in instances})
     bound = _bound_findings(instance_ids, db_alias=db_alias, open_only=True)
-    coverage = _coverage(as_of, db_alias=db_alias) if bound else {}
+    coverage = coverage_verdicts(as_of, db_alias=db_alias) if bound else {}
     rows = [_register_row(e, by_exception.get(str(e.entity_id), []), bound, coverage, as_of) for e in exceptions]
     rows.sort(key=lambda r: (r["name"], r["entity_id"]))
     return rows
@@ -341,25 +343,23 @@ def _finding_rows(instances: list[ComplianceExceptionInstance], as_of: datetime,
             entity_id__in=finding_ids
         )
     }
-    coverage = _coverage(as_of, db_alias=db_alias) if finding_ids else {}
+    coverage = coverage_verdicts(as_of, db_alias=db_alias) if finding_ids else {}
     rows = []
     for finding_id in finding_ids:
         finding = findings.get(finding_id)
         if finding is None:
             continue
         mine = sorted(i for i, bound_findings in bound.items() if finding_id in bound_findings)
-        verdict = coverage.get(finding_id)
-        # The rule reports one instance per finding: the one that covers, or the nearest miss. Its verdict is this
-        # exception's only when that instance is one of this exception's.
+        # This exception's own verdict: the best of ITS instances, whatever another exception's instance does.
+        own = _own(coverage.get(finding_id, []), set(by_id))
         if finding.status != "open":
             covered, reason, instance = None, "finding is not open", by_id[mine[0]].name
-        elif verdict is None:
-            # The rule gave no row for an open, bound finding (it changed between the two reads): say so, never guess.
+        elif not own:
+            # The rule gave no verdict for an open, bound finding (it changed between the two reads): say so, never guess.
             covered, reason, instance = False, "the coverage rule returned no verdict", by_id[mine[0]].name
-        elif verdict["instance_id"] in by_id:
-            covered, reason, instance = verdict["covered"], verdict["reason"], by_id[verdict["instance_id"]].name
         else:
-            covered, reason, instance = False, "another exception's instance is nearer to covering it", by_id[mine[0]].name
+            verdict = best_verdict(own)
+            covered, reason, instance = verdict["covered"], verdict["reason"], by_id[verdict["instance_id"]].name
         rows.append(
             {
                 "entity_id": finding_id,

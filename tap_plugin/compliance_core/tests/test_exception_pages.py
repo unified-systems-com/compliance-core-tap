@@ -26,7 +26,7 @@ from tap_plugin.compliance_core.searches.exception_register import (
 from tap_grid.grift import grift_import
 from tap_grid.models import Search
 from tap_grid.search import execute_search
-from tap_grid.services import create_edge, delete_node, replace_node
+from tap_grid.services import create_edge, delete_edge_by_entity, delete_node, replace_node
 
 from .test_exception_coverage_searches import AS_OF, CC, COVERS, GRANTS, Case, _node, iso
 
@@ -276,6 +276,25 @@ class TestProfile:
         (row,) = profile(case, "findings")
         assert (row["covered"], row["reason"]) == (True, "covered")
 
+    @pytest.mark.spec("req-compliance-core-exception-pages-5")
+    def test_two_exceptions_that_cover_one_finding_are_each_credited_with_it(self) -> None:
+        """The coverage runner names one covering instance per finding; each exception's page reads its own."""
+        first, second = Case(key="a"), Case(key="b")
+        create_edge(second.inst, first.finding, COVERS)
+        create_edge(second.inst, first.vuln, "EXEMPTS_COMPLIANCE_VULNERABILITY__compliance_core")  # now exempts two: covers nothing
+        third = Case(key="c")
+        assert delete_edge_by_entity(str(third.exempts.entity_id), reason="operator").success
+        create_edge(third.inst, first.vuln, "EXEMPTS_COMPLIANCE_VULNERABILITY__compliance_core")
+        create_edge(third.inst, first.finding, COVERS)
+        by_name = {r["name"]: r for r in register()}
+        # rule-a and rule-c each cover finding fa with an instance of their own; rule-b's instance fails condition 3.
+        assert (by_name["rule-a"]["findings_covered"], by_name["rule-c"]["findings_covered"]) == (1, 1)
+        assert (by_name["rule-b"]["findings_bound"], by_name["rule-b"]["findings_covered"]) == (2, 0)
+        seen = {r["name"]: (r["covered"], r["reason"], r["instance"]) for r in profile(third, "findings")}
+        assert seen["fa"] == (True, "covered", "rule-c CVE-c")
+        mine = {r["name"]: (r["covered"], r["reason"]) for r in profile(second, "findings")}
+        assert mine["fa"] == (False, "condition 3: finding concerns the exempted vulnerability")
+
     @pytest.mark.spec("req-compliance-core-exception-pages-6")
     @pytest.mark.parametrize("view", PROFILE_VIEWS)
     @pytest.mark.parametrize("exception_id", ["01a2686d-eabb-70a1-9000-5ec4beb863e0", "not-an-id", "", None])
@@ -309,8 +328,8 @@ class TestProfile:
         assert len(capped["rows"]) == 1
         # Were the pages to read through the runner at its ceiling, the second finding would have no verdict.
         seen: list[int] = []
-        real = pages.coverage_rows
-        monkeypatch.setattr(pages, "coverage_rows", lambda *a, **kw: seen.append(len(rows := real(*a, **kw))) or rows)
+        real = pages.coverage_verdicts
+        monkeypatch.setattr(pages, "coverage_verdicts", lambda *a, **kw: seen.append(len(rows := real(*a, **kw))) or rows)
         (row,) = register()
         assert (row["findings_bound"], row["findings_covered"]) == (2, 2)
         assert {r["name"]: (r["covered"], r["reason"]) for r in profile(case, "findings")} == {"f1": (True, "covered"), "f1b": (True, "covered")}
