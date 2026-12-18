@@ -192,6 +192,7 @@ layer.
 | req-compliance-core-exception-coverage | [Exception Coverage](#exception-coverage) | Implemented | Coverage is computed, never stored: two `module` Search runners, `finding-exception-coverage` and `exceptions-due-review`. Unset or stale means not covered. |
 | req-compliance-core-exception-lifecycle | [Exception Lifecycle](#exception-lifecycle) | Proposed | Withdrawal cascades through containment; falsification updates the instance and keeps it; a re-minted finding is a new entity the checker must re-bind. |
 | req-compliance-core-exception-checker | [Exception Checker Contract](#exception-checker-contract) | Proposed | What a plugin that checks an exception on a schedule owes the grid; compliance_core ships no checker. |
+| req-compliance-core-exception-pages | [Exception Pages](#exception-pages) | Implemented | The exception register at `/compliance/exceptions` and the exception profile at `/compliance/exception`: two pages, nine panels and seven Searches over two `module` runners, `exception-register` and `exception-profile`; effective status computed from the dates; no model or edge change. | Owner ruling 2026-12-18. The profile's change history follows tap 0.8.1. |
 | req-compliance-core-vex-statement | [VEX Statement Modeling](#vex-statement-modeling) | Implemented | `compliance_vex_statement`: one producer's claim that a vulnerability does or does not affect a product, separate from the exception; open status and justification with OpenVEX's values as the convention; four edges. |
 | req-compliance-core-vulnerability-rating | [Vulnerability Rating Modeling](#vulnerability-rating-modeling) | Implemented | `compliance_vulnerability_rating`: one issuer's own rating of a vulnerability on its own scale, verbatim, with an optional CVSS group; many per vulnerability, one per producer and key; one edge to the vulnerability. |
 | req-compliance-core-naming | [Naming Discipline](#naming-discipline) | Implemented | `compliance_` node-name prefix; edge object noun tracks the node type. |
@@ -1199,6 +1200,57 @@ What a checker owes the grid:
 | req-compliance-core-exception-checker-3 | A Run Records What It Could Not Examine | Proposed | A checker whose run could not examine an instance writes `SCANNED_COMPLIANCE_TARGET` with a non-`scanned` outcome and does not refresh `verified_at`. | |
 | req-compliance-core-exception-checker-4 | Window Not Shorter Than Schedule | Proposed | A checker never sets `verify_within_hours` below its own run interval. | Producer's rule; compliance_core cannot see the schedule. |
 | req-compliance-core-exception-checker-5 | Approval Is Recorded | Proposed | `approver` is set on every exception a checker grants. | Producer's rule. |
+
+### Exception Pages
+----
+RID: `req-compliance-core-exception-pages`
+
+Status: `Implemented`
+
+The owner ruled (2026-12-18) that compliance_core ships an exception register and an exception profile page, which the VDR pages in `fedramp_20x_vdr` link into. They are this plugin's first pages. Both are data: one bundle, `grift/exception-pages.grift.json` (manifest key `exception_pages`), holding two pages, nine panels and seven stored Searches, read through two `module` Search runners in `searches/exception_register.py`. No model, edge or panel type is added.
+
+**Nothing here writes.** No plugin writes exceptions or check outcomes yet (`req-compliance-core-exception-checker` is Proposed), so on a grid that holds none the register is empty and says why.
+
+**Effective status.** A stored `status` of `active` is a producer's claim and the dates can contradict it (`req-compliance-core-exception-coverage` already refuses to trust it alone). Both runners report the status the dates support at `as_of`, in this order: `revoked` when the stored status says so; `expired` when the stored status says so or `expires_at` is at or before `as_of`; `not-granted` when `granted_at` is unset or after `as_of`; otherwise `active`. `stored_status` rides beside it and `status_shown` names both when they differ, for example `expired (stored active)` (owner ruling 2026-12-18: effective status, with the stored value shown when it differs).
+
+**Coverage is asked, not recomputed.** `findings_covered` and the profile's `covered` come from `coverage_verdicts`, the code behind `finding-exception-coverage` and the one place the eight-condition rule lives. That runner reports one instance per finding, the one that covers or the nearest miss; a page about one exception reads the rule's verdicts on that exception's own instances, so two exceptions that each cover a finding are each credited with it, and a profile never says "not covered" because another exception's instance was the one reported. The pages read every verdict: the runner's `max_results` ceiling applies to what the runner returns, never to what the pages count, so a finding past the ceiling is not taken for an uncovered one.
+
+**The runners.**
+
+- `exception-register`, inputs `view`, `as_of`, `review_window_days` (default 30, the owner's number), `max_results`. View `rows`: one row per live exception with `entity_id`, `kind`, `name`, `source`, `source_key`, `status`, `stored_status`, `status_shown`, `approver`, `granted_at`, `review_by`, `expires_at`, `days_left`, `findings_bound`, `findings_covered`, `instances`, `instances_held`, `instances_falsified`, `instances_never_checked`, `last_verified`. Views `counts_kind`, `counts_status` and `counts_attention`: the cards. `counts_attention` has two rows: `review-due` counts exceptions whose effective status is `active` and whose `review_by` is at or before `as_of` plus the window, which includes those already overdue, and says how many are; `falsified` counts exceptions with at least one instance whose last check falsified it.
+- `exception-profile`, inputs `exception_id`, `view`, `as_of`, `max_results`. View `header`: the register row plus `justification`, `description`, `verify_within_hours`. View `instances`: per instance the one vulnerability it exempts, its scope (the names of its live anchors), `outcome` (`held`, `falsified` or `never checked`), `verified_at`, whether that check is inside the exception's window, and `detail`. View `findings`: every finding an instance points at, open or not, with the coverage rule's verdict and reason for an open one and `not judged` for one that is not. An `exception_id` that is absent, is not an id, or names no live exception returns no rows in every view.
+
+**The pages.**
+
+| Page | Address | Panels, top to bottom |
+| --- | --- | --- |
+| Exceptions (listed in navigation) | `/compliance/exceptions` | A text panel saying how to read the register; three stat-card panels side by side (by kind, by effective status, needs a look); the register table. |
+| Exception (not listed) | `/compliance/exception?exception_id=<entity id>` | A text panel; one stat card with the decision's fields; the instances table; the findings table. |
+
+The register table's columns, in order: kind, name (a link to the profile; the row is a link too), source key, status, approver, granted, review by, expires, days left, findings covered, held, falsified, never checked, last verified, source. Every column sorts. The profile's change history is not in this requirement: it reads core's history query (tap#2037), which ships in tap 0.8.1, and follows in a later release.
+
+#### Design
+
+- **Jobs.** Register: someone accountable for exceptions opens it to see which decisions need attention (review due, expired, a check that failed) and picks one. Profile: the same person reads one decision in full and checks where it applies and whether it still holds.
+- **Register is a board.** Summary first: the cards. One primary list: the standard table, sorted by review date, filterable, each row a link.
+- **Fifteen columns, against the design-page skill's limit of six.** The owner listed eleven fields (ruling 2026-12-18, "expires (with days left)" and "instances held / falsified / never checked" each being one item); they are drawn as fifteen columns so each one sorts. The override is deliberate and recorded here. The table scrolls sideways in its own container.
+- **Three states.** An unobserved value is never blank: `not stated`, `not recorded`, `no expiry`, `no review date`, `never checked`, `not judged` are each written out. A count of zero is drawn muted.
+- **Tones.** `good`: active, held, covered. `warn`: expired, review due, a check outside its window, not covered. `bad`: falsified, and a stored `active` the dates contradict. `muted`: revoked, not yet granted, never checked, not judged. Kind is a classification and takes no tone.
+- **Bad input.** A profile opened with no id, a malformed id or an id that names nothing shows one sentence naming the register.
+- **Not done.** No type icons beside rows (the standard table has no icon column for a plain row field here), and no provenance block at the foot; the text panel carries the method instead. No screenshot check was made when this was written: see the pull request.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-exception-pages-1 | Two Registered Runners | Implemented | `exception-register` and `exception-profile` are registered from the manifest; a value outside its vocabulary or range is refused by name, and so is an input the runner does not read. | |
+| req-compliance-core-exception-pages-2 | One Row Per Live Exception | Implemented | `rows` returns each live exception once with the fields above, at most `max_results` of them (1000 in the stored Search, 5000 at most); a cut list carries `info.total_rows` and a `rows_omitted` warning naming how many were left out, and the counts are never cut; `days_left` is whole days and negative once past; instances are counted by their last check; a finding that is bound and not covered counts in `findings_bound` only; a retired exception has no row. | |
+| req-compliance-core-exception-pages-3 | Effective Status | Implemented | The status follows the order above, and `status_shown` names the stored value exactly when it differs. | Owner ruling 2026-12-18. |
+| req-compliance-core-exception-pages-4 | The Counts | Implemented | `counts_kind` lists every kind in the vocabulary and `not stated`; `counts_status` lists the four effective statuses; `review-due` counts active exceptions inside the window and says how many are overdue; `falsified` counts exceptions, not instances. | The 30-day window is the owner's. |
+| req-compliance-core-exception-pages-5 | The Profile Views | Implemented | `header`, `instances` and `findings` return the fields above; a finding's verdict and reason are the coverage rule's on this exception's own instances, including for a finding past the coverage runner's row ceiling and for one another exception also covers; a finding that is not open is listed and not judged. | |
+| req-compliance-core-exception-pages-6 | No Exception Is A State | Implemented | An absent, malformed or unknown `exception_id`, or a retired exception, returns no rows in every view; an id that is not text is refused. | |
+| req-compliance-core-exception-pages-7 | The Bundle | Implemented | The two pages are at their ruled addresses, only the register is listed, every slot has its panel, every reading panel has one Search of these runners with no required input, the bundle imports twice, and every field a panel names is one its Search returns. | |
+| req-compliance-core-exception-pages-8 | The Register's Columns | Implemented | The table has the fifteen columns in the order above, the name and the row link to the profile, and every status the runner can show has a tone. | |
 
 ### Search Snapshot Modeling
 ----

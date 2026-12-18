@@ -203,6 +203,17 @@ def finding_exception_coverage(
     req-compliance-core-exception-coverage
     """
     entity_id, as_of, max_results = _inputs(inputs)
+    return _envelope(coverage_rows(as_of, entity_id=entity_id, db_alias=db_alias)[:max_results])
+
+
+def coverage_verdicts(as_of: datetime, *, db_alias: str, entity_id: str | None = None) -> dict[str, list[dict[str, Any]]]:
+    """finding -> the rule's verdict on EVERY instance bound to it at ``as_of``, in instance-id order, with no ceiling.
+
+    Each verdict: ``instance_id``, ``exception_id`` (null unless exactly one live exception grants the instance),
+    ``covered``, ``reason`` and ``passed`` (how many conditions hold). `coverage_rows` picks one verdict per finding;
+    a caller that asks "does THIS exception cover the finding" reads the verdicts of that exception's own instances
+    here, because two exceptions can cover one finding and the single row names only one of them.
+    """
     filters: dict[str, Any] = {
         "to_entity__entity_type": ComplianceFinding.ENTITY_TYPE,
         f"to_entity__{_FINDING_ROW}__status": "open",
@@ -214,26 +225,50 @@ def finding_exception_coverage(
     for instance, finding in _pairs(COVERS_EDGE, db_alias=db_alias, **filters):
         bound[finding].add(instance)
     if not bound:
-        return _envelope([])
+        return {}
     instance_ids = sorted({i for instances in bound.values() for i in instances})
     facts = _gather(instance_ids, sorted(bound), db_alias=db_alias)
-    rows: list[dict[str, Any]] = []
+    verdicts: dict[str, list[dict[str, Any]]] = {}
     for finding in sorted(bound):
-        scored = [(instance, _evaluate(instance, finding, facts, as_of)) for instance in sorted(bound[finding])]
-        # max() keeps the first of equal scores, and the instances are sorted, so a tie breaks on the lower id.
-        instance, conditions = max(scored, key=lambda item: sum(item[1].values()))
-        failing = next((n for n in sorted(conditions) if not conditions[n]), None)
-        granters = facts.granted_by.get(instance, set())
+        verdicts[finding] = []
+        for instance in sorted(bound[finding]):
+            conditions = _evaluate(instance, finding, facts, as_of)
+            failing = next((n for n in sorted(conditions) if not conditions[n]), None)
+            granters = facts.granted_by.get(instance, set())
+            verdicts[finding].append(
+                {
+                    "instance_id": instance,
+                    "exception_id": next(iter(granters)) if len(granters) == 1 else None,
+                    "covered": failing is None,
+                    "reason": "covered" if failing is None else f"condition {failing}: {CONDITIONS[failing]}",
+                    "passed": sum(conditions.values()),
+                }
+            )
+    return verdicts
+
+
+def best_verdict(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
+    """The verdict that covers, or the nearest miss: the most conditions passed, a tie going to the lower instance id."""
+    # max() keeps the first of equal scores, and the verdicts are in instance-id order.
+    return max(verdicts, key=lambda verdict: verdict["passed"])
+
+
+def coverage_rows(as_of: datetime, *, db_alias: str, entity_id: str | None = None) -> list[dict[str, Any]]:
+    """Every row of the coverage rule at ``as_of``, in finding-id order, with no ceiling: one per finding, its best
+    verdict. The runner above returns at most ``max_results`` of these."""
+    rows: list[dict[str, Any]] = []
+    for finding, verdicts in coverage_verdicts(as_of, db_alias=db_alias, entity_id=entity_id).items():
+        best = best_verdict(verdicts)
         rows.append(
             {
                 "entity_id": finding,
-                "covered": failing is None,
-                "instance_id": instance,
-                "exception_id": next(iter(granters)) if len(granters) == 1 else None,
-                "reason": "covered" if failing is None else f"condition {failing}: {CONDITIONS[failing]}",
+                "covered": best["covered"],
+                "instance_id": best["instance_id"],
+                "exception_id": best["exception_id"],
+                "reason": best["reason"],
             }
         )
-    return _envelope(rows[:max_results])
+    return rows
 
 
 def exceptions_due_review(
