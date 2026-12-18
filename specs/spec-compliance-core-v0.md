@@ -1213,7 +1213,7 @@ The owner ruled (2026-12-18) that compliance_core ships an exception register an
 
 **Effective status.** A stored `status` of `active` is a producer's claim and the dates can contradict it (`req-compliance-core-exception-coverage` already refuses to trust it alone). Both runners report the status the dates support at `as_of`, in this order: `revoked` when the stored status says so; `expired` when the stored status says so or `expires_at` is at or before `as_of`; `not-granted` when `granted_at` is unset or after `as_of`; otherwise `active`. `stored_status` rides beside it and `status_shown` names both when they differ, for example `expired (stored active)` (owner ruling 2026-12-18: effective status, with the stored value shown when it differs).
 
-**Coverage is asked, not recomputed.** `findings_covered` and the profile's `covered` come from `finding-exception-coverage`, the one place the eight-condition rule lives.
+**Coverage is asked, not recomputed.** `findings_covered` and the profile's `covered` come from `coverage_rows`, the code behind `finding-exception-coverage` and the one place the eight-condition rule lives. The pages read every row of it: the runner's `max_results` ceiling applies to what the runner returns, never to what the pages count, so a finding past the ceiling is not taken for an uncovered one.
 
 **The runners.**
 
@@ -1243,11 +1243,11 @@ The register table's columns, in order: kind, name (a link to the profile; the r
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-compliance-core-exception-pages-1 | Two Registered Runners | Implemented | `exception-register` and `exception-profile` are registered from the manifest, and an input outside its vocabulary or range is refused by name. | |
+| req-compliance-core-exception-pages-1 | Two Registered Runners | Implemented | `exception-register` and `exception-profile` are registered from the manifest; a value outside its vocabulary or range is refused by name, and so is an input the runner does not read. | |
 | req-compliance-core-exception-pages-2 | One Row Per Live Exception | Implemented | `rows` returns every live exception once with the fields above; `days_left` is whole days and negative once past; instances are counted by their last check; a finding that is bound and not covered counts in `findings_bound` only; a retired exception has no row. | |
 | req-compliance-core-exception-pages-3 | Effective Status | Implemented | The status follows the order above, and `status_shown` names the stored value exactly when it differs. | Owner ruling 2026-12-18. |
 | req-compliance-core-exception-pages-4 | The Counts | Implemented | `counts_kind` lists every kind in the vocabulary and `not stated`; `counts_status` lists the four effective statuses; `review-due` counts active exceptions inside the window and says how many are overdue; `falsified` counts exceptions, not instances. | The 30-day window is the owner's. |
-| req-compliance-core-exception-pages-5 | The Profile Views | Implemented | `header`, `instances` and `findings` return the fields above; a finding's verdict and reason are the coverage rule's; a finding that is not open is listed and not judged. | |
+| req-compliance-core-exception-pages-5 | The Profile Views | Implemented | `header`, `instances` and `findings` return the fields above; a finding's verdict and reason are the coverage rule's, including for a finding past the coverage runner's row ceiling; a finding that is not open is listed and not judged. | |
 | req-compliance-core-exception-pages-6 | No Exception Is A State | Implemented | An absent, malformed or unknown `exception_id`, or a retired exception, returns no rows in every view; an id that is not text is refused. | |
 | req-compliance-core-exception-pages-7 | The Bundle | Implemented | The two pages are at their ruled addresses, only the register is listed, every slot has its panel, every reading panel has one Search of these runners with no required input, the bundle imports twice, and every field a panel names is one its Search returns. | |
 | req-compliance-core-exception-pages-8 | The Register's Columns | Implemented | The table has the fifteen columns in the order above, the name and the row link to the profile, and every status the runner can show has a tone. | |

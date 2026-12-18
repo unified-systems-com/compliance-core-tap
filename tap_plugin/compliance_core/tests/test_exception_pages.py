@@ -191,6 +191,7 @@ class TestRegister:
             ({"review_window_days": True}, "review_window_days"),
             ({"as_of": "2026-10-20"}, "as_of"),
             ({"max_results": 0}, "max_results"),
+            ({"entity_id": "01a2686d-eabb-70a1-9000-5ec4beb863e0"}, "unknown input entity_id"),
         ],
     )
     def test_a_bad_input_is_refused_by_name(self, inputs: dict[str, Any], message: str) -> None:
@@ -279,6 +280,29 @@ class TestProfile:
         assert exception_profile(Search(), {}, db_alias="default")["rows"] == []
         with pytest.raises(ValueError, match="exception_id must be a string"):
             exception_profile(Search(), {"exception_id": 7}, db_alias="default")
+        with pytest.raises(ValueError, match="unknown input entity_id"):
+            exception_profile(Search(), {"entity_id": str(case.exc.pk)}, db_alias="default")
+
+    @pytest.mark.spec("req-compliance-core-exception-pages-5")
+    def test_a_finding_past_the_coverage_runners_ceiling_is_still_counted_and_judged(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The pages read every coverage row: with the runner's ceiling at one row, both findings keep their verdict."""
+        from tap_plugin.compliance_core.searches import exception_coverage
+        from tap_plugin.compliance_core.searches import exception_register as pages
+
+        case = Case()
+        second = _node(f"{CC}finding", {"source": "test", "source_key": "f1b", "name": "f1b"})
+        create_edge(case.inst, second, COVERS)
+        create_edge(second, case.vuln, "CONCERNS_COMPLIANCE_VULNERABILITY__compliance_core")
+        capped = exception_coverage.finding_exception_coverage(Search(), {"as_of": AS_OF.isoformat(), "max_results": 1}, db_alias="default")
+        assert len(capped["rows"]) == 1
+        # Were the pages to read through the runner at its ceiling, the second finding would have no verdict.
+        seen: list[int] = []
+        real = pages.coverage_rows
+        monkeypatch.setattr(pages, "coverage_rows", lambda *a, **kw: seen.append(len(rows := real(*a, **kw))) or rows)
+        (row,) = register()
+        assert (row["findings_bound"], row["findings_covered"]) == (2, 2)
+        assert {r["name"]: (r["covered"], r["reason"]) for r in profile(case, "findings")} == {"f1": (True, "covered"), "f1b": (True, "covered")}
+        assert seen == [2, 2]
 
 
 class TestBundle:

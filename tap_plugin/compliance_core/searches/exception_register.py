@@ -3,8 +3,9 @@
 
 Both read what the grid holds about exceptions and compute the rest when asked: nothing here is stored, and neither
 runner writes. They read under the rules Gryphon applies (``tap_grid.gryphon.read_scope``), so a tombstoned node or
-edge contributes nothing. Whether a finding is covered is not decided here: it is asked of
-``finding-exception-coverage`` (``req-compliance-core-exception-coverage``), the one place that rule lives.
+edge contributes nothing. Whether a finding is covered is not decided here: it is asked of ``coverage_rows``, the
+code behind ``finding-exception-coverage`` (``req-compliance-core-exception-coverage``) and the one place that rule
+lives, read in full so the runner's row ceiling never hides a finding. An input neither runner reads is refused by name.
 
 **Effective status.** A stored ``status`` of ``active`` is a producer's claim, and the dates can contradict it. The
 status these runners report is worked out at ``as_of``, in this order: ``revoked`` when the stored status says so;
@@ -60,13 +61,12 @@ from .exception_coverage import (
     COVERS_EDGE,
     EXEMPTS_EDGE,
     GRANTS_EDGE,
-    MAX_RESULTS,
     SCOPED_EDGE,
     _envelope,
     _fresh,
     _inputs,
     _pairs,
-    finding_exception_coverage,
+    coverage_rows,
 )
 
 REGISTER_VIEWS = ("rows", "counts_kind", "counts_status", "counts_attention")
@@ -88,6 +88,17 @@ def effective_status(exception: ComplianceException, as_of: datetime) -> str:
     if exception.granted_at is None or exception.granted_at > as_of:
         return "not-granted"
     return "active"
+
+
+REGISTER_INPUTS = frozenset({"view", "as_of", "review_window_days", "max_results"})
+PROFILE_INPUTS = frozenset({"exception_id", "view", "as_of", "max_results"})
+
+
+def _known(inputs: dict[str, Any], allowed: frozenset[str]) -> None:
+    """Refuse an input the runner does not read, by name: a misspelt one must not pass as a default."""
+    unknown = sorted(set(inputs) - allowed)
+    if unknown:
+        raise ValueError(f"unknown input {', '.join(unknown)}; this runner reads {', '.join(sorted(allowed))}")
 
 
 def _view(inputs: dict[str, Any], allowed: tuple[str, ...]) -> str:
@@ -143,12 +154,12 @@ def _bound_findings(instance_ids: list[str], *, db_alias: str, open_only: bool) 
     return bound
 
 
-def _coverage(search: Search, as_of: datetime, *, db_alias: str, entity_id: str | None = None) -> dict[str, dict[str, Any]]:
-    """finding -> its row from the coverage rule. Asked of the rule's own runner, never recomputed here."""
-    inputs: dict[str, Any] = {"as_of": as_of.isoformat(), "max_results": MAX_RESULTS}
-    if entity_id is not None:
-        inputs["entity_id"] = entity_id
-    return {row["entity_id"]: row for row in finding_exception_coverage(search, inputs, db_alias=db_alias)["rows"]}
+def _coverage(as_of: datetime, *, db_alias: str) -> dict[str, dict[str, Any]]:
+    """finding -> its row from the coverage rule: every row, so none is lost to the runner's ceiling.
+
+    Asked of the rule's own code (``coverage_rows``), never recomputed here.
+    """
+    return {row["entity_id"]: row for row in coverage_rows(as_of, db_alias=db_alias)}
 
 
 def _register_row(
@@ -187,13 +198,13 @@ def _register_row(
     }
 
 
-def _register_rows(search: Search, as_of: datetime, *, db_alias: str, only: str | None = None) -> list[dict[str, Any]]:
+def _register_rows(as_of: datetime, *, db_alias: str, only: str | None = None) -> list[dict[str, Any]]:
     relation = read_scope.node_relation(read_scope.DEFAULT_SCOPE, ComplianceException, db_alias=db_alias)
     exceptions = list(relation.filter(entity_id=only) if only is not None else relation)
     by_exception = _instances_of([str(e.entity_id) for e in exceptions], db_alias=db_alias)
     instance_ids = sorted({str(i.entity_id) for instances in by_exception.values() for i in instances})
     bound = _bound_findings(instance_ids, db_alias=db_alias, open_only=True)
-    coverage = _coverage(search, as_of, db_alias=db_alias) if bound else {}
+    coverage = _coverage(as_of, db_alias=db_alias) if bound else {}
     rows = [_register_row(e, by_exception.get(str(e.entity_id), []), bound, coverage, as_of) for e in exceptions]
     rows.sort(key=lambda r: (r["name"], r["entity_id"]))
     return rows
@@ -211,10 +222,11 @@ def exception_register(search: Search, inputs: dict[str, Any], *, db_alias: str,
 
     req-compliance-core-exception-pages
     """
+    _known(inputs, REGISTER_INPUTS)
     view = _view(inputs, REGISTER_VIEWS)
     window = _review_window(inputs)
     _, as_of, max_results = _inputs(inputs)
-    rows = _register_rows(search, as_of, db_alias=db_alias)
+    rows = _register_rows(as_of, db_alias=db_alias)
     if view == "rows":
         return _envelope(rows[:max_results])
     if view == "counts_kind":
@@ -309,9 +321,7 @@ def _instance_rows(
     return rows
 
 
-def _finding_rows(
-    search: Search, instances: list[ComplianceExceptionInstance], as_of: datetime, *, db_alias: str
-) -> list[dict[str, Any]]:
+def _finding_rows(instances: list[ComplianceExceptionInstance], as_of: datetime, *, db_alias: str) -> list[dict[str, Any]]:
     by_id = {str(i.entity_id): i for i in instances}
     bound = _bound_findings(sorted(by_id), db_alias=db_alias, open_only=False)
     finding_ids = sorted({finding for findings in bound.values() for finding in findings})
@@ -321,22 +331,25 @@ def _finding_rows(
             entity_id__in=finding_ids
         )
     }
-    coverage = _coverage(search, as_of, db_alias=db_alias) if finding_ids else {}
+    coverage = _coverage(as_of, db_alias=db_alias) if finding_ids else {}
     rows = []
     for finding_id in finding_ids:
         finding = findings.get(finding_id)
         if finding is None:
             continue
         mine = sorted(i for i, bound_findings in bound.items() if finding_id in bound_findings)
-        verdict = coverage.get(finding_id) if finding.status == "open" else None
+        verdict = coverage.get(finding_id)
         # The rule reports one instance per finding: the one that covers, or the nearest miss. Its verdict is this
         # exception's only when that instance is one of this exception's.
-        if verdict is not None and verdict["instance_id"] in by_id:
-            covered, reason, instance = verdict["covered"], verdict["reason"], by_id[verdict["instance_id"]].name
-        elif verdict is not None:
-            covered, reason, instance = False, "another exception's instance is nearer to covering it", by_id[mine[0]].name
-        else:
+        if finding.status != "open":
             covered, reason, instance = None, "finding is not open", by_id[mine[0]].name
+        elif verdict is None:
+            # The rule gave no row for an open, bound finding (it changed between the two reads): say so, never guess.
+            covered, reason, instance = False, "the coverage rule returned no verdict", by_id[mine[0]].name
+        elif verdict["instance_id"] in by_id:
+            covered, reason, instance = verdict["covered"], verdict["reason"], by_id[verdict["instance_id"]].name
+        else:
+            covered, reason, instance = False, "another exception's instance is nearer to covering it", by_id[mine[0]].name
         rows.append(
             {
                 "entity_id": finding_id,
@@ -357,9 +370,10 @@ def exception_profile(search: Search, inputs: dict[str, Any], *, db_alias: str, 
 
     req-compliance-core-exception-pages
     """
+    _known(inputs, PROFILE_INPUTS)
     view = _view(inputs, PROFILE_VIEWS)
     exception_id = _exception_id(inputs)
-    _, as_of, max_results = _inputs({k: v for k, v in inputs.items() if k != "entity_id"})
+    _, as_of, max_results = _inputs(inputs)
     exception = (
         read_scope.node_relation(read_scope.DEFAULT_SCOPE, ComplianceException, db_alias=db_alias)
         .filter(entity_id=exception_id)
@@ -370,7 +384,7 @@ def exception_profile(search: Search, inputs: dict[str, Any], *, db_alias: str, 
     if exception is None:
         return _envelope([])
     if view == "header":
-        (row,) = _register_rows(search, as_of, db_alias=db_alias, only=exception_id)
+        (row,) = _register_rows(as_of, db_alias=db_alias, only=exception_id)
         row.update(
             justification=exception.justification,
             description=exception.description,
@@ -380,4 +394,4 @@ def exception_profile(search: Search, inputs: dict[str, Any], *, db_alias: str, 
     instances = _instances_of([exception_id], db_alias=db_alias).get(exception_id, [])
     if view == "instances":
         return _envelope(_instance_rows(exception, instances, as_of, db_alias=db_alias)[:max_results])
-    return _envelope(_finding_rows(search, instances, as_of, db_alias=db_alias)[:max_results])
+    return _envelope(_finding_rows(instances, as_of, db_alias=db_alias)[:max_results])

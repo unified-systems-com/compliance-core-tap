@@ -203,6 +203,15 @@ def finding_exception_coverage(
     req-compliance-core-exception-coverage
     """
     entity_id, as_of, max_results = _inputs(inputs)
+    return _envelope(coverage_rows(as_of, entity_id=entity_id, db_alias=db_alias)[:max_results])
+
+
+def coverage_rows(as_of: datetime, *, db_alias: str, entity_id: str | None = None) -> list[dict[str, Any]]:
+    """Every row of the coverage rule at ``as_of``, in finding-id order, with no ceiling.
+
+    The runner above returns at most ``max_results`` of these. A caller inside this plugin that counts or looks a
+    finding up reads them all here, so a finding past the runner's ceiling is never taken for an uncovered one.
+    """
     filters: dict[str, Any] = {
         "to_entity__entity_type": ComplianceFinding.ENTITY_TYPE,
         f"to_entity__{_FINDING_ROW}__status": "open",
@@ -214,7 +223,7 @@ def finding_exception_coverage(
     for instance, finding in _pairs(COVERS_EDGE, db_alias=db_alias, **filters):
         bound[finding].add(instance)
     if not bound:
-        return _envelope([])
+        return []
     instance_ids = sorted({i for instances in bound.values() for i in instances})
     facts = _gather(instance_ids, sorted(bound), db_alias=db_alias)
     rows: list[dict[str, Any]] = []
@@ -233,7 +242,7 @@ def finding_exception_coverage(
                 "reason": "covered" if failing is None else f"condition {failing}: {CONDITIONS[failing]}",
             }
         )
-    return _envelope(rows[:max_results])
+    return rows
 
 
 def exceptions_due_review(
