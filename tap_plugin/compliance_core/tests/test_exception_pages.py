@@ -139,6 +139,18 @@ class TestRegister:
         assert (row["instances"], row["findings_bound"], row["findings_covered"]) == (0, 0, 0)
         assert row["status"] == "not-granted"
 
+    @pytest.mark.spec("req-compliance-core-exception-pages-2")
+    def test_a_cut_list_says_how_many_rows_it_left_out_and_the_counts_are_never_cut(self) -> None:
+        for key in ("a", "b", "c"):
+            Case(key=key)
+        cut = exception_register(Search(), {"as_of": AS_OF.isoformat(), "max_results": 2}, db_alias="default")
+        assert [r["name"] for r in cut["rows"]] == ["rule-a", "rule-b"]
+        assert cut["info"] == {"row_count": 2, "total_rows": 3}
+        assert cut["warnings"] == {"rows_omitted": ["1 of 3 rows were left out; max_results is 2"]}
+        whole = exception_register(Search(), {"as_of": AS_OF.isoformat()}, db_alias="default")
+        assert whole["info"] == {"row_count": 3, "total_rows": 3} and whole["warnings"] == {}
+        assert sum(r["value"] for r in register("counts_status", max_results=1)) == 3
+
     @pytest.mark.spec("req-compliance-core-exception-pages-4")
     def test_counts_by_kind_list_every_kind_and_the_ones_that_state_none(self) -> None:
         Case(key="a")

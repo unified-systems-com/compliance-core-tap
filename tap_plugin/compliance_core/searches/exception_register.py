@@ -16,7 +16,8 @@ status these runners report is worked out at ``as_of``, in this order: ``revoked
 ``exception-register`` inputs: ``view`` (default ``rows``), ``as_of`` (optional ISO date-time with a UTC offset;
 default now), ``review_window_days`` (1 or more, default 30), ``max_results`` (1 to 5000, default 1000).
 
-- ``rows``: one row per live exception. ``entity_id``, ``kind``, ``name``, ``source``, ``source_key``, ``status``,
+- ``rows``: one row per live exception, at most ``max_results`` of them; when more exist, ``info.total_rows`` says
+  how many and ``warnings.rows_omitted`` says how many were left out. The counts below are never cut. ``entity_id``, ``kind``, ``name``, ``source``, ``source_key``, ``status``,
   ``stored_status``, ``status_shown``, ``approver``, ``granted_at``, ``review_by``, ``expires_at``, ``days_left``
   (whole days until ``expires_at``, negative once past, null with no expiry), ``findings_bound`` (open findings its
   instances point at), ``findings_covered`` (those the coverage rule says are covered at ``as_of``), ``instances``,
@@ -99,6 +100,15 @@ def _known(inputs: dict[str, Any], allowed: frozenset[str]) -> None:
     unknown = sorted(set(inputs) - allowed)
     if unknown:
         raise ValueError(f"unknown input {', '.join(unknown)}; this runner reads {', '.join(sorted(allowed))}")
+
+
+def _listed(everything: list[dict[str, Any]], limit: int) -> dict[str, Any]:
+    """The first ``limit`` rows, and a warning naming how many were left out: a cut list must never read as whole."""
+    envelope = _envelope(everything[:limit])
+    envelope["info"]["total_rows"] = len(everything)
+    if len(everything) > limit:
+        envelope["warnings"]["rows_omitted"] = [f"{len(everything) - limit} of {len(everything)} rows were left out; max_results is {limit}"]
+    return envelope
 
 
 def _view(inputs: dict[str, Any], allowed: tuple[str, ...]) -> str:
@@ -228,7 +238,7 @@ def exception_register(search: Search, inputs: dict[str, Any], *, db_alias: str,
     _, as_of, max_results = _inputs(inputs)
     rows = _register_rows(as_of, db_alias=db_alias)
     if view == "rows":
-        return _envelope(rows[:max_results])
+        return _listed(rows, max_results)
     if view == "counts_kind":
         counts = dict.fromkeys((*_KIND_VALUES, KIND_NOT_STATED), 0)
         for row in rows:
@@ -393,5 +403,5 @@ def exception_profile(search: Search, inputs: dict[str, Any], *, db_alias: str, 
         return _envelope([row])
     instances = _instances_of([exception_id], db_alias=db_alias).get(exception_id, [])
     if view == "instances":
-        return _envelope(_instance_rows(exception, instances, as_of, db_alias=db_alias)[:max_results])
-    return _envelope(_finding_rows(instances, as_of, db_alias=db_alias)[:max_results])
+        return _listed(_instance_rows(exception, instances, as_of, db_alias=db_alias), max_results)
+    return _listed(_finding_rows(instances, as_of, db_alias=db_alias), max_results)
