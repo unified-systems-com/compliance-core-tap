@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.12](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.11...v0.9.12) (2026-12-28)
+
+
+### Features
+
+* recommendations, recommendation sets, and pages to view them ([#158](https://github.com/unified-systems-com/compliance-core-tap/issues/158)) ([8077212](https://github.com/unified-systems-com/compliance-core-tap/commit/807721250406f3346df9f6dc1817cca46cc36d07))
+
 ## [0.9.11](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.10...v0.9.11) (2026-12-28)
 
 
