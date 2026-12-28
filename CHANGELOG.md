@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.11](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.10...v0.9.11) (2026-12-28)
+
+
+### Features
+
+* a rating may be scoped to the product it rates (SCOPED_TO_COMPLIANCE_RATED_PRODUCT) ([#155](https://github.com/unified-systems-com/compliance-core-tap/issues/155)) ([46c4922](https://github.com/unified-systems-com/compliance-core-tap/commit/46c492283f22ad03db710469630581fdcded1e55))
+
 ## [0.9.10](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.9...v0.9.10) (2026-12-18)
 
 
