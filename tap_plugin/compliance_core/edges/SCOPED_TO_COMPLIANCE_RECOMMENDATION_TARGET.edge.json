@@ -1,0 +1,14 @@
+{
+  "slug": "SCOPED_TO_COMPLIANCE_RECOMMENDATION_TARGET__compliance_core",
+  "name": "Scoped To Compliance Recommendation Target",
+  "description": "A recommendation is scoped to the thing its action changes: a package stream, an image, a host, a repository. Wildcard target, as for SCOPED_TO_COMPLIANCE_EXCEPTION_TARGET, because what a producer's world offers as a target is not compliance_core's to name. A fix spread over several targets is one recommendation per target, bundled in a set.",
+  "sources": [
+    "compliance_core__compliance_recommendation"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "recommendation"
+  }
+}

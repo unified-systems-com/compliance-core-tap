@@ -22,6 +22,8 @@ compliance_core__compliance_scanner = "tap_plugin.compliance_core.models.complia
 compliance_core__compliance_scan_run = "tap_plugin.compliance_core.models.compliance_scan_run.ComplianceScanRun"
 compliance_core__compliance_vex_statement = "tap_plugin.compliance_core.models.compliance_vex_statement.ComplianceVexStatement"
 compliance_core__compliance_vulnerability_rating = "tap_plugin.compliance_core.models.compliance_vulnerability_rating.ComplianceVulnerabilityRating"
+compliance_core__compliance_recommendation = "tap_plugin.compliance_core.models.compliance_recommendation.ComplianceRecommendation"
+compliance_core__compliance_recommendation_set = "tap_plugin.compliance_core.models.compliance_recommendation_set.ComplianceRecommendationSet"
 
 [edges]
 CITES_COMPLIANCE_EVIDENCE__compliance_core = "edges/CITES_COMPLIANCE_EVIDENCE.edge.json"
@@ -46,6 +48,9 @@ CITES_COMPLIANCE_VEX_STATEMENT__compliance_core = "edges/CITES_COMPLIANCE_VEX_ST
 FOUND_ON_COMPLIANCE_TARGET__compliance_core = "edges/FOUND_ON_COMPLIANCE_TARGET.edge.json"
 RATES_COMPLIANCE_VULNERABILITY__compliance_core = "edges/RATES_COMPLIANCE_VULNERABILITY.edge.json"
 SCOPED_TO_COMPLIANCE_RATED_PRODUCT__compliance_core = "edges/SCOPED_TO_COMPLIANCE_RATED_PRODUCT.edge.json"
+RECOMMENDED_FOR_COMPLIANCE_FINDING__compliance_core = "edges/RECOMMENDED_FOR_COMPLIANCE_FINDING.edge.json"
+SCOPED_TO_COMPLIANCE_RECOMMENDATION_TARGET__compliance_core = "edges/SCOPED_TO_COMPLIANCE_RECOMMENDATION_TARGET.edge.json"
+INCLUDES_COMPLIANCE_RECOMMENDATION__compliance_core = "edges/INCLUDES_COMPLIANCE_RECOMMENDATION.edge.json"
 
 # Module Search runners (req-compliance-core-searches). Registered under the runner's module scope,
 # so a Search stores `tap_plugin.compliance_core.searches.cross_tabs:<key>`.
@@ -64,6 +69,8 @@ dimension-mapping-totals-set = "tap_plugin.compliance_core.searches.dimension_ma
 exceptions-due-review = "tap_plugin.compliance_core.searches.exception_coverage.exceptions_due_review"
 exception-register = "tap_plugin.compliance_core.searches.exception_register.exception_register"
 exception-profile = "tap_plugin.compliance_core.searches.exception_register.exception_profile"
+recommendation-register = "tap_plugin.compliance_core.searches.recommendation_register.recommendation_register"
+recommendation-profile = "tap_plugin.compliance_core.searches.recommendation_register.recommendation_profile"
 
 [[boot.records]]
 name = "ci"
@@ -74,3 +81,5 @@ sha256 = "a8c5ba8b81671fd675575d98aeec19cc7965852b2cd5349a1409f5bab314b5f7"
 dimension = "grift/dimension.grift.json"
 # The exception register and profile pages (req-compliance-core-exception-pages): pages, panels and Searches only.
 exception_pages = "grift/exception-pages.grift.json"
+# The recommendation list and one recommendation in full (req-compliance-core-recommendation-pages): pages, panels and Searches only.
+recommendation_pages = "grift/recommendation-pages.grift.json"

@@ -1,0 +1,17 @@
+{
+  "slug": "INCLUDES_COMPLIANCE_RECOMMENDATION__compliance_core",
+  "name": "Includes Compliance Recommendation",
+  "description": "A recommendation set includes a recommendation: membership. A plain reference, many to many: a recommendation may be in any number of sets, sets may overlap, and retiring a set retires no recommendation. The edge carries nothing, so a recommendation reads the same from every set that includes it.",
+  "sources": [
+    "compliance_core__compliance_recommendation_set"
+  ],
+  "targets": [
+    "compliance_core__compliance_recommendation"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "recommendation-set"
+  }
+}

@@ -7,6 +7,8 @@ from tap_plugin.compliance_core.models.compliance_evidence import ComplianceEvid
 from tap_plugin.compliance_core.models.compliance_exception import ComplianceException
 from tap_plugin.compliance_core.models.compliance_exception_instance import ComplianceExceptionInstance
 from tap_plugin.compliance_core.models.compliance_finding import ComplianceFinding
+from tap_plugin.compliance_core.models.compliance_recommendation import ComplianceRecommendation
+from tap_plugin.compliance_core.models.compliance_recommendation_set import ComplianceRecommendationSet
 from tap_plugin.compliance_core.models.compliance_scan_run import ComplianceScanRun
 from tap_plugin.compliance_core.models.compliance_scanner import ComplianceScanner
 from tap_plugin.compliance_core.models.compliance_search_snapshot import ComplianceSearchSnapshot
@@ -22,6 +24,8 @@ __all__ = [
     "ComplianceException",
     "ComplianceExceptionInstance",
     "ComplianceFinding",
+    "ComplianceRecommendation",
+    "ComplianceRecommendationSet",
     "ComplianceScanRun",
     "ComplianceScanner",
     "ComplianceSearchSnapshot",
