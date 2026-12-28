@@ -1,0 +1,26 @@
+{
+  "slug": "SCOPED_TO_COMPLIANCE_RATED_PRODUCT__compliance_core",
+  "name": "Scoped To Compliance Rated Product",
+  "description": "An issuer's rating is about one product, not the whole vulnerability: a distribution that rates a CVE per package, or per package and release, publishes one rating for each. Wildcard target because what an issuer's world offers as a product (a package stream, an image) is not compliance_core's to name. A rating with no product edge is about the vulnerability as a whole. The locator keeps the identifier the source gave, so the scope survives the day its node is not on the grid. Edges carry no cardinality, so the producer keeps to one.",
+  "sources": [
+    "compliance_core__compliance_vulnerability_rating"
+  ],
+  "property_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "locator": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048,
+        "description": "The product's identifier as the source gave it, verbatim (deb:debian/bookworm/openssl, a purl, a digest)."
+      }
+    }
+  },
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "vulnerability-rating"
+  }
+}
