@@ -1,0 +1,17 @@
+{
+  "slug": "RECOMMENDED_FOR_COMPLIANCE_FINDING__compliance_core",
+  "name": "Recommended For Compliance Finding",
+  "description": "A recommendation points at a finding it would address: doing what the recommendation says would address that finding, as the recommendation's author judged when writing it. A plain reference, many to many: one action can address many findings and one finding can have several recommendations. It is the author's judgement, not a producer's record, so it is not ADDRESSES_COMPLIANCE_FINDING, which is a VEX statement's producer-recorded application. Whether the action worked is read from the finding's own status.",
+  "sources": [
+    "compliance_core__compliance_recommendation"
+  ],
+  "targets": [
+    "compliance_core__compliance_finding"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "compliance": "recommendation"
+  }
+}

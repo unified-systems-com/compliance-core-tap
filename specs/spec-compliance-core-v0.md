@@ -195,6 +195,8 @@ layer.
 | req-compliance-core-exception-pages | [Exception Pages](#exception-pages) | Implemented | The exception register at `/compliance/exceptions` and the exception profile at `/compliance/exception`: two pages, nine panels and seven Searches over two `module` runners, `exception-register` and `exception-profile`; effective status computed from the dates; no model or edge change. | Owner ruling 2026-12-18. The profile's change history follows tap 0.8.1. |
 | req-compliance-core-vex-statement | [VEX Statement Modeling](#vex-statement-modeling) | Implemented | `compliance_vex_statement`: one producer's claim that a vulnerability does or does not affect a product, separate from the exception; open status and justification with OpenVEX's values as the convention; four edges. |
 | req-compliance-core-vulnerability-rating | [Vulnerability Rating Modeling](#vulnerability-rating-modeling) | Implemented | `compliance_vulnerability_rating`: one issuer's own rating of a vulnerability on its own scale, verbatim, with an optional CVSS group; many per vulnerability, one per producer and key; one edge to the vulnerability, and an optional edge to the product it rates when the issuer rates per product. |
+| req-compliance-core-recommendation | [Recommendations](#recommendations) | Implemented | `compliance_recommendation` (one proposed action, authored, keyless, no status; required `title`, `summary`, `evidence`, `instructions`, open `category`) and `compliance_recommendation_set` (membership only), with `RECOMMENDED_FOR_COMPLIANCE_FINDING`, `SCOPED_TO_COMPLIANCE_RECOMMENDATION_TARGET` (wildcard target) and `INCLUDES_COMPLIANCE_RECOMMENDATION`. | Owner decisions 2026-12-28. First version, kept small. |
+| req-compliance-core-recommendation-pages | [Recommendation Pages](#recommendation-pages) | Implemented | The recommendation list at `/compliance/recommendations` (optionally one set's members) and one recommendation at `/compliance/recommendation`: two pages, eight panels and six Searches over two `module` runners; evidence and instructions shown exactly as stored. | Owner decision 2026-12-28. The copy button waits on tap#2152. |
 | req-compliance-core-naming | [Naming Discipline](#naming-discipline) | Implemented | `compliance_` node-name prefix; edge object noun tracks the node type. |
 | req-compliance-core-deps | [Dependency Direction](#dependency-direction) | Implemented | Downward-only; declared in consumers' `pyproject.toml` + `depends_on`. |
 | req-compliance-core-consumer-retargets | [Consumer Retargets](#consumer-retargets) | Implemented | fedramp/samsite retarget type strings + edges; the fedramp bridge edge `RELATED_INDICATOR` was generalized into `CONCERNS_COMPLIANCE_CONTROL` (compliance_core, wildcard target). |
@@ -224,7 +226,7 @@ RID: `req-compliance-core-models`
 
 Status: `Implemented`
 
-Six node types (three more, added 2026-10-15, have their own sections: [Vulnerability](#vulnerability-modeling), [Scanner](#scanner-modeling), [Scan Run](#scan-run-modeling); one added 2026-12-05: [VEX Statement](#vex-statement-modeling); and one added 2026-12-10: [Vulnerability Rating](#vulnerability-rating-modeling)), `entity_type = compliance_core__<name>`, fields carried forward
+Six node types (three more, added 2026-10-15, have their own sections: [Vulnerability](#vulnerability-modeling), [Scanner](#scanner-modeling), [Scan Run](#scan-run-modeling); one added 2026-12-05: [VEX Statement](#vex-statement-modeling); one added 2026-12-10: [Vulnerability Rating](#vulnerability-rating-modeling); and two added 2026-12-28: [Recommendation and Recommendation Set](#recommendations)), `entity_type = compliance_core__<name>`, fields carried forward
 faithfully from the `fedramp_20x_ksi` originals:
 
 | entity_type | from | key fields |
@@ -1596,6 +1598,117 @@ No event time (`NO_EVENT_TIME`): no source publishes a time for the rating itsel
 | req-compliance-core-vulnerability-rating-8 | One Vulnerability Per Rating | Deferred | A producer writes exactly one `RATES_COMPLIANCE_VULNERABILITY` per rating. | Producer's rule: edge definitions carry no cardinality, as for `req-compliance-core-vex-statement-8`. |
 | req-compliance-core-vulnerability-rating-9 | A Rating May Be Scoped To The Product It Rates | Implemented | `SCOPED_TO_COMPLIANCE_RATED_PRODUCT` connects a rating to any node, carries `compliance: vulnerability-rating`, keeps a `locator` as written and refuses an empty or unknown property; it is a plain reference and not containment; a VEX statement or a vulnerability as its source is refused. A rating with no such edge is unchanged. | Issue# 111 - vuln-mosaic-tap. `tests/test_vulnerability_rating.py::TestRatedProduct` |
 | req-compliance-core-vulnerability-rating-10 | At Most One Product Per Rating | Deferred | A producer writes at most one `SCOPED_TO_COMPLIANCE_RATED_PRODUCT` per rating. | Producer's rule: edge definitions carry no cardinality, as for `-8`. |
+
+### Recommendations
+----
+RID: `req-compliance-core-recommendation`
+
+Status: `Implemented`
+
+The owner asked (2026-12-28) for a durable way to record a proposed fix on the grid: an action a team can take, such as removing a package from an image, that would address many findings at once, written so that both a person and the person's agent can act on it. The owner's decisions for this first version: it starts in compliance_core; it is kept small; one recommendation per target, bundled into sets that may overlap; no status; keyless; and an `evidence` field holding what was observed.
+
+**`compliance_recommendation`.** One proposed action that would address one or more findings, scoped to the thing it changes. It is authored, not observed: an agent working for a user, or a person, writes it.
+
+| Field | Required | Meaning |
+| --- | :---: | --- |
+| `title` | yes | One line naming the action. The node's display name is the title, cut to what an entity's name holds; the whole title stays in the field. |
+| `summary` | yes | For the person: what to do, why, what it would clear, and the trade-offs. |
+| `evidence` | yes | What the author observed that leads to the instructions: the grid facts, with the queries that found them and when they ran. It is the author's record of what was seen then; what is true now is read from the linked findings and targets. |
+| `instructions` | yes | For the user's agent: the end state to reach and how to check it is reached. It states the end state and never carries commands to run. |
+| `category` | yes | Open text. Conventions: `upgrade`, `remove`, `replace_base_image`, `configure`, `mitigate`. Any other value is stored and shown as written. |
+
+All five are unbounded text, stored exactly as sent. A field that is absent, empty or only white space is refused, naming the field.
+
+Declarations: `NATURAL_KEY = KEYLESS`, with the reason "authored: a recommendation is written by an author, and the writing skill checks for an existing one before writing another"; no event time; dimension `compliance: recommendation`. There is no status field. Who wrote a recommendation, when, and every later change are read from grid history and the writing batch's write identity.
+
+**`compliance_recommendation_set`.** A named bundle of recommendations: required `title` and `summary`, keyless and authored, dimension `compliance: recommendation-set`. A set holds membership and nothing else.
+
+**Edges.** Each is a plain reference, many to many, with no properties and the plain identity (`discriminators: []`: type, source and target), so writing the same link twice is one link. None is containment: retiring a recommendation retires no finding or target, and retiring a set retires no recommendation.
+
+| Edge | From | To | Meaning |
+| --- | --- | --- | --- |
+| `RECOMMENDED_FOR_COMPLIANCE_FINDING` | recommendation | `compliance_finding` | Doing this would address that finding, as the recommendation's author judged when writing it. Not `ADDRESSES_COMPLIANCE_FINDING`, which is a VEX statement's producer-recorded application. |
+| `SCOPED_TO_COMPLIANCE_RECOMMENDATION_TARGET` | recommendation | any type (wildcard) | The thing the action changes: a package stream, an image, a host, a repository. A wildcard target, as for `SCOPED_TO_COMPLIANCE_EXCEPTION_TARGET`: what a producer's world offers as a target is not compliance_core's to name. |
+| `INCLUDES_COMPLIANCE_RECOMMENDATION` | set | recommendation | Membership. A recommendation may be in any number of sets, and sets may overlap. |
+
+Core allows an edge when either the node type or the edge type permits it, so an endpoint list here refuses a wrong type only where that type declares its own edges. The lists are the declared vocabulary; this spec does not add a check of its own.
+
+**How a split fix is written.** A fix spread across several images or owners is one recommendation per image, each scoped to its own target. They are bundled in a set for the whole fix and, where useful, in per-owner sets that overlap it.
+
+**How they are written.** As a GRIFT document through the existing import, or through the service layer. No write path is added. One migration, `0007_recommendation`, creates the two tables; no existing type changes and no model version is raised.
+
+**Deferred, and why.**
+
+| Deferred | Why it can wait |
+| --- | --- |
+| A status or lifecycle (proposed, accepted, rejected, done) | Owner decision. The findings' own status shows progress. |
+| A natural key against duplicates | Owner decision. The writing skill checks first; add a key if duplicates appear in use. |
+| A parent fix node with per-target work items | Owner decision. Per-target recommendations in sets cover it. |
+| A typed action payload, and a verification Search linked from the recommendation | Start with `instructions` text; type it when agents' needs are known. |
+| Teams and owners | Per-owner sets cover it meanwhile. |
+| Evidence as nodes (`compliance_evidence` through `CITES_COMPLIANCE_EVIDENCE`, or cited stored Searches) | That edge's required `support_kind` classifies a verdict, which a recommendation does not have. A text field carries the observation now. |
+| Links to exceptions and tickets, and an emitter | They follow once the shape is used. |
+| A skill that writes recommendations | Separate work. It must check for an existing recommendation with the same target and action before writing. |
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-recommendation-1 | Two Types | Implemented | `compliance_recommendation` and `compliance_recommendation_set` are registered with the fields above. A record missing a required field is refused, naming it. A title longer than an entity's name is kept whole and the display name is cut. | Explicit over silent. |
+| req-compliance-core-recommendation-2 | Open Category | Implemented | A `category` outside the conventions is stored and shown as written. | Open lists with conventions. |
+| req-compliance-core-recommendation-3 | No Status | Implemented | Neither type has a status field. A record that sends one is refused as an unknown field, through the service layer and through GRIFT. | Owner decision. |
+| req-compliance-core-recommendation-4 | Three Edges | Implemented | The three edges are registered with the endpoints above, as plain references with no properties. The target edge accepts a node of any type. A type that declares its own outbound edges is refused as the source of another's. | |
+| req-compliance-core-recommendation-5 | Overlapping Sets | Implemented | One recommendation included by two sets is one node, listed in both, and nothing about it differs between them. Retiring a set leaves it live. | Owner decision. |
+| req-compliance-core-recommendation-6 | Keyless | Implemented | Two GRIFT records with identical fields make two recommendations. Both types declare `KEYLESS` with an authored reason. | Owner decision. |
+| req-compliance-core-recommendation-7 | Evidence Required | Implemented | A recommendation with no `evidence`, an empty one or one of only white space is refused on the field. The stored text is returned unchanged, white space included. | Owner, 2026-12-28. |
+
+### Recommendation Pages
+----
+RID: `req-compliance-core-recommendation-pages`
+
+Status: `Implemented`
+
+The owner ruled (2026-12-28) that the first version ships a page and panels for viewing a recommendation. Like the exception pages, these are data: one bundle, `grift/recommendation-pages.grift.json` (manifest key `recommendation_pages`), holding two pages, eight panels and six stored Searches, read through two `module` Search runners in `searches/recommendation_register.py`. No panel type is added.
+
+**The runners.** Both read under the rules Gryphon applies and write nothing. An input a runner does not read, an unknown view or a value outside its range is refused by name.
+
+- `recommendation-register`, inputs `set_id` (optional), `view`, `max_results`. With no `set_id`, or an empty one, the list is every live recommendation. With one, it is that set's members; a `set_id` that is not an id or names no live set returns no rows. View `rows`: one row per recommendation with `entity_id`, `title`, `category`, `targets` (the names of its live targets, null with none), `target_count`, `findings` (live findings it points at), `findings_open`, `progress`, `progress_key`, `sets` (the titles of the live sets that include it, null with none), `set_count`, `created_at`. View `scope`: one row saying what the list holds: `key` (`all`, `set` or `no-set`), `label` (`All recommendations`, the set's title, or `No such set`), `summary` (the set's) and `value` (how many recommendations).
+- `recommendation-profile`, inputs `recommendation_id`, `view`, `max_results`. View `header`: the register row plus `summary`, `evidence` and `instructions` exactly as stored, `writer` (who wrote the batch that created it, as the grid recorded it: `user <id>` or `<plugin>:<collector>`, null when it recorded none), and `evidence_html` and `instructions_html` (below). View `targets`: each live target with its `name`, `type` and `url`, its own page in core's object viewer. View `findings`: each live finding it points at, whatever its status, with its stored `status`, its `vulnerability`, the `target` it was found on, and `url`. View `sets`: each live set that includes it, with how many recommendations it holds and `url`, the list filtered to that set. An id that is absent, is not an id, or names no live recommendation returns no rows in every view.
+- `max_results` has no default and no ceiling: absent, every row is returned, and the table pages them. Given, it cuts the rows a view returns and never a count; a cut list carries `info.total_rows` and a `rows_omitted` warning naming how many were left out.
+
+**Progress without a status.** `progress` is worked out from the stored status of the linked findings each time it is read: `no findings linked`, `all 14 resolved` when none is open, otherwise `3 of 14 open`. A resolved or withdrawn finding counts as not open. Nothing is stored and nothing is set.
+
+**Verbatim text.** The page shows `evidence` and `instructions` in core's html panel, which cleans and renders markup. So the runner returns each a second time, as `evidence_html` and `instructions_html`: the same text with `&`, `<` and `>` escaped, inside `<pre><code>`. The panel then shows the stored characters and renders none of them, white space and line breaks kept. This is a workaround (`WORKAROUND(unified-systems-com/tap#2152)`): core has no panel that shows a stored field verbatim with a copy button. Two things follow until it does. There is no copy button; the text can be selected. And the html panel refuses a document over 262,144 bytes, so a longer text is not shown on the page, though the runner returns it whole.
+
+**The pages.**
+
+| Page | Address | Panels, top to bottom |
+| --- | --- | --- |
+| Recommendations (listed in navigation) | `/compliance/recommendations`, optional `?set_id=<entity id>` | One card naming what the list holds (all recommendations, or the set's title and summary) with the count; the list table. |
+| Recommendation (not listed) | `/compliance/recommendation?recommendation_id=<entity id>` | A header card with title, progress, category, summary, writer and when it was written; the evidence panel; the instructions panel; the targets table; the findings table; the sets table. |
+
+The list table's columns, in order: title (a link to the recommendation; the row is a link too), category, targets, findings open, sets. Every column sorts.
+
+#### Design
+
+- **Jobs.** The list: an engineer, or their agent, opens it to find the recommendations for their images or for a set, and picks one. The recommendation page: the same person reads one in full, hands its instructions to their agent, and sees from its findings whether the fix has landed.
+- **No describing text.** Neither page has a text panel that explains it (owner, 2026-12-21: the data should speak for itself). With `?set_id=`, the set's title and summary are data and are shown in the card above the table. The standard table's own heading is fixed text and cannot name a set.
+- **Evidence above instructions,** so the reader sees what was observed before what to do. The header card says when the recommendation was written; the findings table below shows what is true now.
+- **Three states.** An unobserved value is never blank: `no targets`, `no findings linked`, `in no set`, `not recorded`, `none linked` and `not stated` are written out.
+- **Tones,** on the header card and the findings table only. `good`: all linked findings resolved, and a resolved finding. `warn`: no findings linked, and a `set_id` that names no set. Category takes no tone. The list's progress column is plain text, because the table's tone badge needs a fixed set of values.
+- **Bad input.** A recommendation page opened with no id, a malformed id or an id that names nothing shows one sentence naming the list.
+- **Not done in this version.** A copy button (tap#2152); a set page of its own (the list filtered by `set_id` serves); change history on the recommendation page; type icons beside rows.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-compliance-core-recommendation-pages-1 | Two Registered Runners | Implemented | `recommendation-register` and `recommendation-profile` are registered from the manifest. An unknown view, an input the runner does not read, or a value outside its range is refused by name. Every panel in the bundle reads one Search of these runners, with no required input. | |
+| req-compliance-core-recommendation-pages-2 | One Row Per Live Recommendation | Implemented | `rows` returns each live recommendation once with the fields above. With `set_id`, only that set's members. A retired recommendation has no row. Every row is returned unless `max_results` is given; a cut list carries the total and a warning, and counts are never cut. The list has the five columns above, in order. | |
+| req-compliance-core-recommendation-pages-3 | Profile Views | Implemented | `header`, `targets`, `findings` and `sets` return the fields above. A finding's status is its stored status. A finding that is resolved or withdrawn is listed and counted, not hidden. | |
+| req-compliance-core-recommendation-pages-4 | Evidence And Instructions Verbatim | Implemented | `evidence` and `instructions` are returned byte for byte. The evidence panel is mounted directly above the instructions panel. Through core's html panel, the escaped fields show exactly the stored characters, a leading line break included, and text that looks like HTML or markdown is shown as text, not rendered. | The copy button waits on tap#2152. |
+| req-compliance-core-recommendation-pages-5 | Bad Ids | Implemented | Each runner returns no rows for a malformed, unknown or retired id, and the profile also for an absent one. The recommendation page shows one sentence naming the list. A set lists the same row for a recommendation as any other set that includes it. | |
+| req-compliance-core-recommendation-pages-6 | Screenshot Check | Implemented | Both pages were checked on a screenshot against the design-page checklist before merge, with a fixture of a split fix in two overlapping sets. The outcome is in the pull request. | design-page skill. Not a test. |
 
 ### Naming Discipline
 ----

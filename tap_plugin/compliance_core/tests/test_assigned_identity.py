@@ -132,20 +132,26 @@ class TestDeclarations:
         ]
         assert undeclared == [], f"these types would be refused a ref: {undeclared}"
 
-    def test_no_compliance_core_type_is_keyless(self) -> None:
+    def test_only_the_authored_types_are_keyless(self) -> None:
         """KEYLESS is not a safe default here, so nothing may drift into it.
 
-        Every type this plugin owns is re-observed — a scanner re-runs, an artifact is
-        re-fetched, a register is re-imported, a posture is re-asserted — and a keyless
-        ref mints a NEW node every run. A future type that genuinely observes nothing may
-        declare KEYLESS with a reason, and this test is where that decision gets argued.
+        Every observed type this plugin owns is re-observed (a scanner re-runs, an artifact is
+        re-fetched, a register is re-imported, a posture is re-asserted) and a keyless ref mints
+        a NEW node every run. The two exceptions observe nothing: a recommendation and a
+        recommendation set are written by an author, and the owner decided on 2026-12-28 that
+        they are keyless (`req-compliance-core-recommendation-6`). A further keyless type is
+        argued here, with its reason.
         """
-        keyless = [
-            t
+        keyless = {
+            t: get_model_class(t).NATURAL_KEY_REASON
             for t in list_entity_types()
             if t.startswith("compliance_core__") and isinstance(get_model_class(t).NATURAL_KEY, Keyless)
-        ]
-        assert keyless == [], f"these types would mint a new node every run: {keyless}"
+        }
+        assert set(keyless) == {
+            "compliance_core__compliance_recommendation",
+            "compliance_core__compliance_recommendation_set",
+        }, f"these types would mint a new node every run: {sorted(keyless)}"
+        assert all(reason.startswith("authored: ") for reason in keyless.values())
 
     def test_the_declared_fields_exist_on_the_model(self) -> None:
         """A declaration naming a field the table does not have is a citation that does not resolve."""

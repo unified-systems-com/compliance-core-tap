@@ -1,0 +1,1007 @@
+{
+  "metadata": {
+    "grift_version": "1",
+    "spine_version": 2,
+    "type_versions": {
+      "USES_PANEL": 1,
+      "USES_SEARCH": 1,
+      "batch": 2,
+      "page": 1,
+      "panel": 1,
+      "search": 1
+    }
+  },
+  "_reserved": {},
+  "batches": [
+    {
+      "batch_entity": {
+        "entity_id": "01a2be1c-3148-7bc5-858d-4fad086680e6",
+        "entity_type": "batch",
+        "name": "compliance-core recommendation pages v0.1.0",
+        "dimensions": {}
+      },
+      "batch_node": {
+        "source": "tap_plugin.compliance_core.grift.recommendation-pages",
+        "name": "compliance-core recommendation pages v0.1.0",
+        "description": "The recommendation list at /compliance/recommendations and one recommendation at /compliance/recommendation: two pages, eight panels and the six Searches that feed them, all read through the recommendation-register and recommendation-profile runners."
+      },
+      "nodes": [
+        {
+          "entity": {
+            "entity_id": "01a2be1c-31a2-7001-b8f3-fef6db235093",
+            "entity_type": "search",
+            "name": "compliance — recommendation list scope",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — recommendation list scope",
+            "description": "What the list is showing: every recommendation, or one set's members.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.recommendation_register:recommendation-register"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "set_id": {
+                  "type": "string",
+                  "description": "The entity id of one recommendation set, from the page address. Absent: every recommendation."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "scope",
+                  "description": "Fixed."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most rows returned. Absent: every row."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-31f9-77b3-b0cd-e1a8c3e0ba03",
+            "entity_type": "search",
+            "name": "compliance — recommendation list",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — recommendation list",
+            "description": "Every live recommendation, one row each, or one set's members.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.recommendation_register:recommendation-register"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "set_id": {
+                  "type": "string",
+                  "description": "The entity id of one recommendation set, from the page address. Absent: every recommendation."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "rows",
+                  "description": "Fixed."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most rows returned. Absent: every row."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3252-71e8-8256-02dd60523964",
+            "entity_type": "search",
+            "name": "compliance — recommendation header",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — recommendation header",
+            "description": "One recommendation's own text, with its progress.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.recommendation_register:recommendation-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "recommendation_id": {
+                  "type": "string",
+                  "description": "The entity id of the recommendation this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "header",
+                  "description": "Fixed."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most rows returned. Absent: every row."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-32aa-70f6-b9b2-2f7ba67907a0",
+            "entity_type": "search",
+            "name": "compliance — recommendation targets",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — recommendation targets",
+            "description": "The things one recommendation changes.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.recommendation_register:recommendation-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "recommendation_id": {
+                  "type": "string",
+                  "description": "The entity id of the recommendation this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "targets",
+                  "description": "Fixed."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most rows returned. Absent: every row."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3301-7dda-944b-ebbb632c6153",
+            "entity_type": "search",
+            "name": "compliance — recommendation findings",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — recommendation findings",
+            "description": "The findings one recommendation points at, with their stored status.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.recommendation_register:recommendation-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "recommendation_id": {
+                  "type": "string",
+                  "description": "The entity id of the recommendation this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "findings",
+                  "description": "Fixed."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most rows returned. Absent: every row."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3354-7260-bf41-06cbf3170b36",
+            "entity_type": "search",
+            "name": "compliance — recommendation sets",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "compliance — recommendation sets",
+            "description": "The sets that include one recommendation.",
+            "search_type": "module",
+            "root": "node",
+            "definition": {
+              "runner_key": "tap_plugin.compliance_core.searches.recommendation_register:recommendation-profile"
+            },
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "recommendation_id": {
+                  "type": "string",
+                  "description": "The entity id of the recommendation this page is about, from the page address."
+                },
+                "view": {
+                  "type": "string",
+                  "default": "sets",
+                  "description": "Fixed."
+                },
+                "max_results": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most rows returned. Absent: every row."
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-33ab-79ce-9123-3eacbbc95e02",
+            "entity_type": "panel",
+            "name": "Showing",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Showing",
+            "slug": "compliance-recommendations-scope",
+            "description": "Which recommendations the list holds.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "editor_view": "",
+            "config": {
+              "title_field": "label",
+              "title_style": "bold",
+              "value_field": "value",
+              "value_formatter": "integer",
+              "zero_tone": "muted",
+              "tone": {
+                "field": "key",
+                "map": {
+                  "no-set": "warn"
+                },
+                "default": "neutral"
+              },
+              "lines": [
+                {
+                  "field": "summary",
+                  "formatter": "longtext",
+                  "empty_text": "every recommendation on the grid"
+                }
+              ],
+              "empty_text": "The search returned nothing.",
+              "hide_header": true,
+              "max_cards": 1
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3457-7aba-bb99-21c64d0765be",
+            "entity_type": "panel",
+            "name": "Recommendations",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Recommendations",
+            "slug": "compliance-recommendations-register",
+            "description": "Recommendations, one row each.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "quick_filter": true,
+              "default_page_size": 50,
+              "initial_sort": [
+                {
+                  "field": "title",
+                  "dir": "asc"
+                }
+              ],
+              "row_url_template": "/compliance/recommendation?recommendation_id={entity_id}",
+              "empty_text": "No recommendations.",
+              "columns": [
+                {
+                  "field": "title",
+                  "title": "Title",
+                  "widthGrow": 3,
+                  "formatter": "link",
+                  "formatter_params": {
+                    "href_template": "/compliance/recommendation?recommendation_id={data.entity_id}",
+                    "external": false
+                  }
+                },
+                {
+                  "field": "category",
+                  "title": "Category",
+                  "width": 170
+                },
+                {
+                  "field": "targets",
+                  "title": "Targets",
+                  "widthGrow": 2,
+                  "empty_text": "no targets"
+                },
+                {
+                  "field": "progress",
+                  "title": "Findings open",
+                  "width": 190
+                },
+                {
+                  "field": "sets",
+                  "title": "Sets",
+                  "widthGrow": 2,
+                  "empty_text": "in no set"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3502-7e09-a183-bfb57e3918db",
+            "entity_type": "panel",
+            "name": "Recommendation",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Recommendation",
+            "slug": "compliance-recommendation-header",
+            "description": "One recommendation: title, category, summary, writer.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "editor_view": "",
+            "config": {
+              "title_field": "title",
+              "title_style": "bold",
+              "value_field": "progress",
+              "layout": "figure_right",
+              "tone": {
+                "field": "progress_key",
+                "map": {
+                  "done": "good",
+                  "none": "warn"
+                },
+                "default": "neutral"
+              },
+              "lines": [
+                {
+                  "label": "Category",
+                  "field": "category"
+                },
+                {
+                  "label": "Summary",
+                  "field": "summary",
+                  "formatter": "longtext",
+                  "label_placement": "above"
+                },
+                {
+                  "label": "Written by",
+                  "field": "writer",
+                  "empty_text": "not recorded"
+                },
+                {
+                  "label": "Written",
+                  "field": "created_at",
+                  "formatter": "datetime",
+                  "empty_text": "not recorded"
+                }
+              ],
+              "empty_text": "No recommendation has this id. The list at /compliance/recommendations has them all.",
+              "hide_header": true,
+              "max_cards": 1
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-35d7-7c6e-8d61-522efafe4842",
+            "entity_type": "panel",
+            "name": "Evidence",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Evidence",
+            "slug": "compliance-recommendation-evidence",
+            "description": "What the author observed, exactly as stored.",
+            "view": "tap_web/panels/html.html",
+            "editor_view": "",
+            "config": {
+              "field": "evidence_html",
+              "features": [
+                "code"
+              ],
+              "max_bytes": 262144,
+              "hide_header": false
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-36e5-7b44-972f-40e0fd3fb9fc",
+            "entity_type": "panel",
+            "name": "Instructions",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Instructions",
+            "slug": "compliance-recommendation-instructions",
+            "description": "The end state to reach, exactly as stored.",
+            "view": "tap_web/panels/html.html",
+            "editor_view": "",
+            "config": {
+              "field": "instructions_html",
+              "features": [
+                "code"
+              ],
+              "max_bytes": 262144,
+              "hide_header": false
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3792-7da0-a51b-cc424ec37ebe",
+            "entity_type": "panel",
+            "name": "Targets",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Targets",
+            "slug": "compliance-recommendation-targets",
+            "description": "The things this recommendation changes.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "initial_sort": [
+                {
+                  "field": "name",
+                  "dir": "asc"
+                }
+              ],
+              "empty_text": "no targets",
+              "columns": [
+                {
+                  "field": "name",
+                  "title": "Target",
+                  "widthGrow": 3,
+                  "formatter": "link",
+                  "formatter_params": {
+                    "href_field": "url",
+                    "external": false
+                  }
+                },
+                {
+                  "field": "type",
+                  "title": "Type",
+                  "widthGrow": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-38b6-7f5c-83fe-d60f13dbe788",
+            "entity_type": "panel",
+            "name": "Findings",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Findings",
+            "slug": "compliance-recommendation-findings",
+            "description": "The findings this recommendation points at, with their status now.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "initial_sort": [
+                {
+                  "field": "name",
+                  "dir": "asc"
+                }
+              ],
+              "empty_text": "no findings linked",
+              "columns": [
+                {
+                  "field": "name",
+                  "title": "Finding",
+                  "widthGrow": 3,
+                  "formatter": "link",
+                  "formatter_params": {
+                    "href_field": "url",
+                    "external": false
+                  }
+                },
+                {
+                  "field": "status",
+                  "title": "Status",
+                  "width": 140,
+                  "formatter": "toneBadge",
+                  "formatter_params": {
+                    "tones": {
+                      "open": "neutral",
+                      "resolved": "good",
+                      "withdrawn": "muted"
+                    }
+                  }
+                },
+                {
+                  "field": "vulnerability",
+                  "title": "Vulnerability",
+                  "widthGrow": 2,
+                  "empty_text": "none linked"
+                },
+                {
+                  "field": "target",
+                  "title": "Found on",
+                  "widthGrow": 2,
+                  "empty_text": "not stated"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3969-71db-b8f3-2d8a377ae183",
+            "entity_type": "panel",
+            "name": "Sets",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Sets",
+            "slug": "compliance-recommendation-sets",
+            "description": "The sets that include this recommendation.",
+            "view": "tap_web/panels/table_panel.html",
+            "editor_view": "",
+            "config": {
+              "striped": true,
+              "initial_sort": [
+                {
+                  "field": "title",
+                  "dir": "asc"
+                }
+              ],
+              "empty_text": "in no set",
+              "columns": [
+                {
+                  "field": "title",
+                  "title": "Set",
+                  "widthGrow": 3,
+                  "formatter": "link",
+                  "formatter_params": {
+                    "href_field": "url",
+                    "external": false
+                  }
+                },
+                {
+                  "field": "recommendations",
+                  "title": "Recommendations",
+                  "align": "right",
+                  "width": 170
+                }
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3a15-7838-ba58-6b181a7adae5",
+            "entity_type": "page",
+            "name": "Recommendations",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Recommendations",
+            "slug": "/compliance/recommendations",
+            "description": "Proposed actions that would address findings, one row each; ?set_id= limits the list to one set.",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "12fr",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendations-scope",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-2": {
+                  "width": "12fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendations-register",
+                      "height": "auto"
+                    }
+                  }
+                }
+              }
+            },
+            "nav_weight": 61
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "entity_type": "page",
+            "name": "Recommendation",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "Recommendation",
+            "slug": "/compliance/recommendation",
+            "description": "One recommendation in full: its text, what it changes, the findings it points at and the sets that include it.",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "12fr",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendation-header",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-2": {
+                  "width": "12fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendation-evidence",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-3": {
+                  "width": "12fr",
+                  "band": 3,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendation-instructions",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-4": {
+                  "width": "12fr",
+                  "band": 4,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendation-targets",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-5": {
+                  "width": "12fr",
+                  "band": 5,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendation-findings",
+                      "height": "auto"
+                    }
+                  }
+                },
+                "col-6": {
+                  "width": "12fr",
+                  "band": 6,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "compliance-recommendation-sets",
+                      "height": "auto"
+                    }
+                  }
+                }
+              }
+            },
+            "discoverable": false
+          }
+        }
+      ],
+      "edges": [
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3401-707b-bed0-616135c99f9a",
+            "entity_type": "edge",
+            "name": "Showing USES_SEARCH recommendation list scope",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-33ab-79ce-9123-3eacbbc95e02",
+            "to_entity_id": "01a2be1c-31a2-7001-b8f3-fef6db235093",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-34ac-725d-845b-b80185ae04e6",
+            "entity_type": "edge",
+            "name": "Recommendations USES_SEARCH recommendation list",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3457-7aba-bb99-21c64d0765be",
+            "to_entity_id": "01a2be1c-31f9-77b3-b0cd-e1a8c3e0ba03",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3561-7e4b-9451-9f90e40f993d",
+            "entity_type": "edge",
+            "name": "Recommendation USES_SEARCH recommendation header",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3502-7e09-a183-bfb57e3918db",
+            "to_entity_id": "01a2be1c-3252-71e8-8256-02dd60523964",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3670-7fee-986d-521c343bb706",
+            "entity_type": "edge",
+            "name": "Evidence USES_SEARCH recommendation header",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-35d7-7c6e-8d61-522efafe4842",
+            "to_entity_id": "01a2be1c-3252-71e8-8256-02dd60523964",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-373d-7d4e-b543-d2eee4008cbd",
+            "entity_type": "edge",
+            "name": "Instructions USES_SEARCH recommendation header",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-36e5-7b44-972f-40e0fd3fb9fc",
+            "to_entity_id": "01a2be1c-3252-71e8-8256-02dd60523964",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3846-7c61-bb51-8236ac9f4245",
+            "entity_type": "edge",
+            "name": "Targets USES_SEARCH recommendation targets",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3792-7da0-a51b-cc424ec37ebe",
+            "to_entity_id": "01a2be1c-32aa-70f6-b9b2-2f7ba67907a0",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3911-73db-a00e-d77fc6d2f399",
+            "entity_type": "edge",
+            "name": "Findings USES_SEARCH recommendation findings",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-38b6-7f5c-83fe-d60f13dbe788",
+            "to_entity_id": "01a2be1c-3301-7dda-944b-ebbb632c6153",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-39c0-795c-917a-a91e7171a22d",
+            "entity_type": "edge",
+            "name": "Sets USES_SEARCH recommendation sets",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3969-71db-b8f3-2d8a377ae183",
+            "to_entity_id": "01a2be1c-3354-7260-bf41-06cbf3170b36",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3a6b-714a-b798-97614dc9e43b",
+            "entity_type": "edge",
+            "name": "Recommendations USES_PANEL compliance-recommendations-scope",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3a15-7838-ba58-6b181a7adae5",
+            "to_entity_id": "01a2be1c-33ab-79ce-9123-3eacbbc95e02",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendations-scope"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3ac4-70f8-bf26-6c59032415af",
+            "entity_type": "edge",
+            "name": "Recommendations USES_PANEL compliance-recommendations-register",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3a15-7838-ba58-6b181a7adae5",
+            "to_entity_id": "01a2be1c-3457-7aba-bb99-21c64d0765be",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendations-register"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3b6f-76e4-8dd5-947080c9c081",
+            "entity_type": "edge",
+            "name": "Recommendation USES_PANEL compliance-recommendation-header",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "to_entity_id": "01a2be1c-3502-7e09-a183-bfb57e3918db",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendation-header"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3bc3-7a41-901c-827f56d6ee2b",
+            "entity_type": "edge",
+            "name": "Recommendation USES_PANEL compliance-recommendation-evidence",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "to_entity_id": "01a2be1c-35d7-7c6e-8d61-522efafe4842",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendation-evidence"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3c1a-7777-b5ea-58d1928ce443",
+            "entity_type": "edge",
+            "name": "Recommendation USES_PANEL compliance-recommendation-instructions",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "to_entity_id": "01a2be1c-36e5-7b44-972f-40e0fd3fb9fc",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendation-instructions"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3c6e-784d-8886-8c391e1acbce",
+            "entity_type": "edge",
+            "name": "Recommendation USES_PANEL compliance-recommendation-targets",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "to_entity_id": "01a2be1c-3792-7da0-a51b-cc424ec37ebe",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendation-targets"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3cc8-71bf-9935-2029c72df103",
+            "entity_type": "edge",
+            "name": "Recommendation USES_PANEL compliance-recommendation-findings",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "to_entity_id": "01a2be1c-38b6-7f5c-83fe-d60f13dbe788",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendation-findings"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a2be1c-3d1c-77fd-af39-aded377413fc",
+            "entity_type": "edge",
+            "name": "Recommendation USES_PANEL compliance-recommendation-sets",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a2be1c-3b19-7cd9-97e1-16fa9b6372e2",
+            "to_entity_id": "01a2be1c-3969-71db-b8f3-2d8a377ae183",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "compliance-recommendation-sets"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
