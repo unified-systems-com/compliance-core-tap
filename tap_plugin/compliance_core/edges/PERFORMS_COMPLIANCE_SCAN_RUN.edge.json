@@ -13,5 +13,6 @@
   },
   "default_dimensions": {
     "compliance": "scan-run"
-  }
+  },
+  "at_most_one_live_per_source": false
 }
