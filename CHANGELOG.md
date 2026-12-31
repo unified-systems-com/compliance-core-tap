@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.10.0](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.12...v0.10.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires tap 0.10; tap 0.9 and earlier are no longer supported.
+
+### Features
+
+* declare at_most_one_live_per_source on every edge type ([791bea3](https://github.com/unified-systems-com/compliance-core-tap/commit/791bea334d912e2b7ab605cc195021b5c15e3e15))
+* index every history table by subject and history key ([d132401](https://github.com/unified-systems-com/compliance-core-tap/commit/d1324019848aa4926cc9a91d1e05e62cee99c1b9))
+
+
+### Bug Fixes
+
+* **boot:** state install.offline in the CI record ([a13e999](https://github.com/unified-systems-com/compliance-core-tap/commit/a13e99984d70a165ef199cbe3c3efbcd3450bd80))
+* run on tap 0.10 ([28a805f](https://github.com/unified-systems-com/compliance-core-tap/commit/28a805f73f5e166e951afa79cc49f80ee4e90e19))
+
 ## [0.9.12](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.11...v0.9.12) (2026-12-28)
 
 
