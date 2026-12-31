@@ -25,9 +25,9 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    # Pinned to unified-systems-com/tap v0.8.0 (a2ed6c6a1fb2dd623dc4b9db98be9eb0a1095b67), the release
+    # Pinned to unified-systems-com/tap v0.10.0-rc.1 (2ec96262), the release
     # requires_tap names (the fleet floor, tap#1760); plugin-ci's harness is the floor and runs `makemigrations --check`
     # over the plugin's models. Renovate does not track this pin: move it on purpose.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@a2ed6c6a1fb2dd623dc4b9db98be9eb0a1095b67 # v0.8.0
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@2ec962621b5826807c46a040c4c0dda9374ae2cc # v0.10.0-rc.1
     with:
       plugin_slug: compliance_core

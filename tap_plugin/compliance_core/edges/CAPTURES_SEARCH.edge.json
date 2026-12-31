@@ -13,5 +13,6 @@
   },
   "default_dimensions": {
     "compliance": "search-snapshot"
-  }
+  },
+  "at_most_one_live_per_source": false
 }

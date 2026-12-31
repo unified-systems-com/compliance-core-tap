@@ -17,5 +17,6 @@
         "description": "V0 auto-membership marker: names the placeholder rule that enrolled this member (currently 'all-aws-accounts-auto-in-boundary-v0', written by samsite's compliance collector). Deliberately still named kludge — the real boundary-membership design (which accounts, who declares, where the rule lives) is an Open Question in the aws_core spec; this field becomes membership_rule when that design lands. Optional so hand-authored membership edges need no marker."
       }
     }
-  }
+  },
+  "at_most_one_live_per_source": false
 }

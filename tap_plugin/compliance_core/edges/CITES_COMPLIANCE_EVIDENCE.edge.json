@@ -18,5 +18,6 @@
   },
   "default_dimensions": {
     "compliance": "evidence"
-  }
+  },
+  "at_most_one_live_per_source": false
 }
