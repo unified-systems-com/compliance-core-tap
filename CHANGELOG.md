@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.1](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.10.0...v0.10.1) (2027-01-01)
+
+
+### Features
+
+* a cwes_source field says where a vulnerability's CWE list came from ([ed056ea](https://github.com/unified-systems-com/compliance-core-tap/commit/ed056ea6836308d623aab7a1411d97962a828cf9))
+* a cwes_source field says where a vulnerability's CWE list came from ([bac69ec](https://github.com/unified-systems-com/compliance-core-tap/commit/bac69ec79834e39a9b16ae892383d9be1f47a15e))
+
 ## [0.10.0](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.9.12...v0.10.0) (2026-12-31)
 
 
