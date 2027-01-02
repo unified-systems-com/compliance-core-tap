@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.2](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.10.1...v0.10.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* require tap 0.10.0 ([c46b60c](https://github.com/unified-systems-com/compliance-core-tap/commit/c46b60cf35f696295694a0c5ac00b1c0c999b10e))
+* require tap 0.10.0 ([35032fd](https://github.com/unified-systems-com/compliance-core-tap/commit/35032fd73bf1586e6e95d58577d3ca64e401511a))
+
 ## [0.10.1](https://github.com/unified-systems-com/compliance-core-tap/compare/v0.10.0...v0.10.1) (2027-01-01)
 
 
